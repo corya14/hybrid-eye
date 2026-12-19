@@ -1,4 +1,5 @@
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -91,7 +92,9 @@ class Tracking(unittest.TestCase):
         text = h.path.read_text()
         self.assertNotIn("secret", text)
         self.assertNotIn("ses_private", text)
-        self.assertEqual(h.path.stat().st_mode & 0o777, 0o600)
+        # Windows mode bits do not represent access control lists.
+        if os.name == "posix":
+            self.assertEqual(h.path.stat().st_mode & 0o777, 0o600)
         data = json.loads(text)
         data[0]["title"] = "secret"
         h.path.write_text(json.dumps(data))
