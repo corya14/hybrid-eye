@@ -204,4 +204,5 @@ and output excludes reasoning.
 
 If offline, check `opencode service status` and
 `opencode api get '/api/experimental/session/stats?tools=none'`.
-The stats API is experimental. Run tests with `python3 -m unittest -v`.
+The stats API is experimental. Run the offline suite from the repo root
+with `python3 -B -m unittest discover -v`.

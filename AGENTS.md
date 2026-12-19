@@ -49,8 +49,10 @@ From the project root:
 python3 -B -m unittest discover -v
 ```
 
-Add focused regression tests for changed behavior. Expected HTTP errors in
-negative tests are not failures. For UI changes, also check the page in a
+Add focused regression tests for changed behavior. New test modules belong
+in the `tests/` package (with its `__init__.py`), where discovery from the
+project root picks them up. Expected HTTP errors in negative tests are not
+failures. For UI changes, also check the page in a
 browser: the Python suite does not render JavaScript. Exercise the relevant
 time ranges and the empty, active and unavailable states.
 Check narrow layouts and avoid replaying entry animations on every poll.

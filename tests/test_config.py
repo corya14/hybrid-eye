@@ -37,7 +37,7 @@ class Configuration(unittest.TestCase):
             self.assertEqual(dashboard.Basalt(defaults.basalt_host, defaults.basalt_port).read(),
                              (200, {"state": "disabled"}))
             conn.assert_not_called()
-        os.environ["HYBRIDEYE_CONFIG"] = str(Path(__file__).with_name("config.example.ini").resolve())
+        os.environ["HYBRIDEYE_CONFIG"] = str(Path(__file__).resolve().parents[1] / "config.example.ini")
         self.assertEqual(self.parse(), defaults)
 
     def test_precedence_and_routing(self):

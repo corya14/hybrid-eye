@@ -102,10 +102,12 @@ HybridEye/
 ├── ensure.py            Start the local dashboard only if absent (POSIX)
 ├── hybrideye_config.py  Settings precedence: flags, env, INI, defaults
 ├── index.html           Dashboard layout, styles and browser logic
-├── test_config.py       Settings parsing, precedence and validation tests
-├── test_dashboard.py    Accounting, routing, caching and report tests
-├── test_efforts.py      Effort tracking, merging and persistence tests
-├── test_server.py       HTTP, meter, active-session and Basalt tests
+├── tests/               Offline unittest suite
+│   ├── __init__.py      Package marker so root discovery finds the tests
+│   ├── test_config.py   Settings parsing, precedence and validation tests
+│   ├── test_dashboard.py  Accounting, routing, caching and report tests
+│   ├── test_efforts.py  Effort tracking, merging and persistence tests
+│   └── test_server.py   HTTP, meter, active-session and Basalt tests
 └── docs/                Guides and technical reference
 ```
 

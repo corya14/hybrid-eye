@@ -30,8 +30,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-# Allow running from any working directory: dashboard.py lives beside this file.
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+# Keep direct execution working from outside the repository.
+if __name__ == "__main__" and not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import dashboard  # noqa: E402
 from dashboard import batches, bucket, counts, route, summarize  # noqa: E402

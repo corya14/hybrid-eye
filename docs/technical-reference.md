@@ -241,9 +241,9 @@ The tests use synthetic inputs, mocks, temporary reports and an ephemeral
 loopback port. HTTP 403, 404 and 503 log entries are expected in negative
 tests. Basalt fetch behavior — validation, the 3-second timeout, the
 64 KiB limit, the shared 0.5-second success/failure cache and the fixed
-503 body — is covered in `test_server.py` against a mocked metrics host.
-Settings precedence, INI validation and startup error cases are covered in
-`test_config.py`.
+503 body — is covered in `tests/test_server.py` against a mocked metrics
+host. Settings precedence, INI validation and startup error cases are
+covered in `tests/test_config.py`.
 
 After changing `index.html`, reload the page. After changing the
 server code, [stop and restart the server](operations.md#automatic-startup);
