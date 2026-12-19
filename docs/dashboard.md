@@ -13,6 +13,16 @@ unconfigured by default: until you set a metrics host, the Basalt views
 show a setup hint and stop polling, and usage is unaffected. See
 [Operations](operations.md).
 
+Two appearance controls sit beside the dashboard views. The **dark** toggle
+is pressed for dark mode — the default — and off for light. The **Route
+colors** selector picks the Astra and local route colors, named Astra
+first: Purple & Green (default), Fire & Ice, Silver & Gold, Blue & Orange
+or Rose & Teal. Both apply instantly across all tabs without a new
+request, and neither changes the refresh interval, time window or data.
+Like the refresh choice, they are remembered in browser local storage per
+origin (`hybrideye.mode`, `hybrideye.palette`); if storage is unavailable,
+they still work until the page reloads.
+
 At the default cadence, the server refreshes active sessions about every
 five seconds and the historical chart about every 15 seconds. Headline
 counts and the meter can update every second. Active-session and effort

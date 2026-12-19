@@ -221,8 +221,12 @@ Do not publish the port. When Basalt is configured, the only outbound
 request the server makes is the metrics fetch: it reads whitelisted
 numeric counters and state strings from the Basalt machine and never sends
 or receives prompts, replies or logs. With the default empty host, the
-server sends no requests to Basalt. The browser stores the refresh
-preference under `hybrideye.refresh`, not usage history. The only
+server sends no requests to Basalt. The browser stores its display
+preferences in local storage per origin — the refresh interval under
+`hybrideye.refresh`, the dark/light mode under `hybrideye.mode` (`dark`
+or `light`) and the route color palette under `hybrideye.palette` — never
+usage history. Appearance changes are client-side only: they restyle the
+current snapshot without a server request or config. The only
 server-side state is the effort history
 `~/.local/state/HybridEye/efforts-<port>.json`: owner-only (directory
 0700, file 0600) and limited to numbers, timestamps, statuses, per-agent

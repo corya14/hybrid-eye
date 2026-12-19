@@ -3,11 +3,36 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>HybridEye · Hybrid monitor</title>
+<script>
+// Restore appearance before the first paint, even on slow usage requests.
+const appearance=document.documentElement.dataset
+try{
+ if(localStorage.getItem('hybrideye.mode')==='light')appearance.mode='light'
+ appearance.palette=localStorage.getItem('hybrideye.palette')||'classic'
+}catch{}
+</script>
 <style>
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-:root{color-scheme:dark;--line:#2a343d;--muted:#a0adba;--local:#55e1be;--astra:#b398ff;--other:#ffbc70}
-body{background:#0b1015;color:#f4f7fa;font:15px system-ui;margin:auto;max-width:1180px;padding:0 4% 35px}
+:root{
+ color-scheme:dark;--page:#0b1015;--ink:#f4f7fa;--card:#131a21;--control:#141c24;--selected:#303d49;
+ --line:#2a343d;--muted:#a0adba;--live:#55e1be;--warning:#ffbc70;
+ --astra:#b398ff;--local:#55e1be;--other:#ffbc70
+}
+:root[data-palette=fire]{--astra:#ff8764;--local:#75deff;--other:#c5adff}
+:root[data-palette=metal]{--astra:#c3cddd;--local:#ffd05c;--other:#73decb}
+:root[data-palette=blue]{--astra:#83baff;--local:#ffab5e;--other:#81e2b1}
+:root[data-palette=rose]{--astra:#ff91bb;--local:#4ddad0;--other:#f6ce77}
+:root[data-mode=light]{
+ color-scheme:light;--page:#f3f6fa;--ink:#162537;--card:#fff;--control:#e8eef5;--selected:#cfdaea;
+ --line:#d5dee8;--muted:#485b70;--live:#00654e;--warning:#884200;
+ --astra:#6840bc;--local:#006a50;--other:#944800
+}
+:root[data-mode=light][data-palette=fire]{--astra:#b52d10;--local:#00638b;--other:#7044a8}
+:root[data-mode=light][data-palette=metal]{--astra:#52657d;--local:#855b00;--other:#00695c}
+:root[data-mode=light][data-palette=blue]{--astra:#1855b6;--local:#a63f00;--other:#13673b}
+:root[data-mode=light][data-palette=rose]{--astra:#ad205d;--local:#006965;--other:#825600}
+body{background:var(--page);color:var(--ink);font:15px system-ui;margin:auto;max-width:1180px;padding:0 4% 35px}
 header,.row,nav,.keys{display:flex;align-items:center;justify-content:space-between;gap:12px}
 header{height:78px;border-bottom:1px solid var(--line);margin-bottom:32px}
 strong{font-size:19px;letter-spacing:-.5px}
@@ -15,18 +40,28 @@ strong svg{vertical-align:middle;margin-right:10px}
 small,footer,p,#status,.keys{font-size:13px;color:var(--muted);line-height:1.6}
 h1{font-size:30px;letter-spacing:-1px;margin:0}
 h2{font-size:16px;font-weight:600;margin:0}
-nav{gap:3px;background:#141c24;padding:4px;border-radius:10px}
+nav{gap:3px;background:var(--control);padding:4px;border-radius:10px}
 button{font:inherit;background:none;border:0;color:var(--muted);cursor:pointer;border-radius:7px;padding:7px 14px;font-size:13px}
-button[aria-pressed=true]{background:#303d49;color:white}
-button:hover{color:white}
-select{background:#141c24;border:1px solid var(--line);border-radius:7px;padding:6px;color:inherit}
+button[aria-pressed=true]{background:var(--selected);color:var(--ink)}
+button:hover{color:var(--ink)}
+select{background:var(--control);border:1px solid var(--line);border-radius:7px;padding:6px;color:inherit;cursor:pointer}
+.toolbar{flex-wrap:wrap;margin-bottom:20px}
+.appearance,.palette,#dark{display:flex;align-items:center;gap:8px}
+.palette,#dark{height:37px;background:var(--control);border:1px solid var(--line);border-radius:9px;padding:0 10px}
+.palette{gap:2px}
+.palette i{margin:0;border-radius:50%;width:11px;height:11px}
+.palette select{border:0;font:inherit;font-size:13px;padding-right:0}
+#dark{color:var(--ink)}
+#dark::after{content:'';width:26px;height:16px;border-radius:12px;background:radial-gradient(circle at 8px,var(--card) 5px,transparent 6px),var(--muted)}
+#dark[aria-pressed=true]::after{background:radial-gradient(circle at 18px,var(--page) 5px,transparent 6px),var(--local)}
+:focus-visible{outline:2px solid var(--astra);outline-offset:2px}
 section{display:grid;grid-template-columns:1.8fr 1fr;gap:16px;margin-top:16px}
-article{min-width:0;background:#131a21;border:1px solid var(--line);border-radius:16px;padding:22px}
+article{min-width:0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
 .summary{display:flex;flex-direction:column;gap:8px}
 .summary .row{color:var(--muted);font-size:14px}
 .summary .row:first-child{padding-bottom:8px;border-bottom:1px solid var(--line);color:var(--local)}
 .summary .row:first-child b{font-size:24px}
-.agents h2 b{display:inline-block;margin-left:6px;background:#193d36;color:var(--local);border-radius:10px;padding:1px 9px}
+.agents h2 b{display:inline-block;margin-left:6px;background:var(--control);color:var(--live);border-radius:10px;padding:1px 9px}
 .agent{display:grid;grid-template-columns:100px 85px 1fr 110px;gap:10px;align-items:center;margin:14px 0}
 .agent strong{font-size:14px;text-transform:capitalize;letter-spacing:0}
 .agent b{text-align:right;font-size:14px}
@@ -36,7 +71,8 @@ article{min-width:0;background:#131a21;border:1px solid var(--line);border-radiu
 @media(prefers-reduced-motion:no-preference){.agent.new{animation:appear .3s ease-out}}
 @media(max-width:550px){.agent{grid-template-columns:auto 1fr auto;gap:6px}.track{grid-column:1/-1;grid-row:2}}
 b,td,.num,#tip{font-variant-numeric:tabular-nums}
-.local,#status.live{color:var(--local)}.astra{color:var(--astra)}.other{color:var(--other)}
+.local{color:var(--local)}.astra{color:var(--astra)}.other{color:var(--other)}
+#status.live{color:var(--live)}#status.other{color:var(--warning)}
 .keys{justify-content:flex-start;flex-wrap:wrap}
 i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;background:currentColor}
 .activity{grid-template-columns:1.55fr 1fr 1fr}
@@ -50,7 +86,7 @@ i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;b
 @media(max-width:1050px){.activity{grid-template-columns:1fr 1fr}.activity article:first-child{grid-column:1/-1}}
 @media(max-width:650px){.activity{grid-template-columns:1fr}}
 .bar{flex:1;display:flex;height:100%;flex-direction:column-reverse;justify-content:flex-start;min-width:0;padding:0;border-radius:0}
-.bar:hover,.bar:focus{background:#ffffff0c}
+.bar:hover,.bar:focus{background:var(--control)}
 .bar span,.strip span{display:block;width:100%;background:currentColor}
 .bar span:last-child{border-radius:3px 3px 0 0}
 #tip{min-height:38px;color:var(--muted);font-size:12px;margin-top:8px}
@@ -61,8 +97,9 @@ table{width:100%;border-collapse:collapse;margin-top:14px;font-size:14px}
 td,th{text-align:right;border-bottom:1px solid var(--line);padding:10px 0}
 th{font-weight:500;color:var(--muted);font-size:12px}
 td:first-child,th:first-child{text-align:left}
-footer{margin-top:22px}code{color:#d9e4eb}
-#views{flex-wrap:wrap;margin-bottom:20px}
+footer{margin-top:22px}code{color:var(--ink)}
+#views{flex-wrap:wrap}
+@media(max-width:760px){#views{width:100%}.appearance{width:100%;justify-content:space-between;flex-wrap:wrap}}
 #views button{flex:auto}
 #engine{display:block}
 #engine .row{flex-wrap:wrap}
@@ -79,22 +116,33 @@ footer{margin-top:22px}code{color:#d9e4eb}
 .effort summary .split{display:flex;flex-wrap:wrap;gap:6px 16px;width:100%;font-variant-numeric:tabular-nums}
 article:has(table){overflow-x:auto}
 td+td,th+th{padding-left:8px}
-.effort{border:1px solid var(--line);border-radius:12px;background:#131a21;margin:10px 0}
+.effort{border:1px solid var(--line);border-radius:12px;background:var(--card);margin:10px 0}
 .effort summary{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:12px 14px;cursor:pointer;font-size:14px}
 .effort .body{padding:2px 14px 14px;border-top:1px solid var(--line)}
 .effort h3{font-size:12px;font-weight:500;color:var(--muted);margin:16px 0 4px}
 .effort .item{text-transform:none}
-.tag{border-radius:10px;padding:1px 9px;font-size:12px;background:#1c242d;color:var(--muted)}
-.tag.active{background:#193d36;color:var(--local)}
-.tag.pending{background:#3d3119;color:var(--other)}
+.tag{border-radius:10px;padding:1px 9px;font-size:12px;background:var(--control);color:var(--muted)}
+.tag.active{color:var(--live)}
+.tag.pending{color:var(--warning)}
 .tl{position:relative;height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin:8px 0 4px}
 .tl i{position:absolute;top:0;bottom:0;background:currentColor;color:var(--local)}
 @media(max-width:550px){.effort summary{padding:10px}}
 @media(max-width:850px){section{grid-template-columns:1fr}}
 @media(max-width:550px){article{padding:14px}.row{flex-wrap:wrap}header small{display:none}h1{font-size:25px}td,th{font-size:11px}section{gap:9px}}
 </style>
-<header><strong><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke-width="4"><path d="M2 22h6L19 7h11" stroke="#55e1be"/><path d="M2 9h6l11 15h11" stroke="#b398ff"/></svg>HybridEye &nbsp; <small>Hybrid monitor</small></strong><span id="status" role="status">Connecting to OpenCode…</span></header>
-<div class="row"><nav id="views" aria-label="Dashboard views"><button id="overview" aria-pressed="true">Overview</button><button id="efforts" aria-pressed="false">Efforts</button><button id="breakdown" aria-pressed="false">Token breakdown</button><button id="basalt" aria-pressed="false">Basalt</button></nav></div>
+<header><strong><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke-width="4"><path d="M2 22h6L19 7h11" stroke="var(--local)"/><path d="M2 9h6l11 15h11" stroke="var(--astra)"/></svg>HybridEye &nbsp; <small>Hybrid monitor</small></strong><span id="status" role="status">Connecting to OpenCode…</span></header>
+<div class="row toolbar">
+<nav id="views" aria-label="Dashboard views"><button id="overview" aria-pressed="true">Overview</button><button id="efforts" aria-pressed="false">Efforts</button><button id="breakdown" aria-pressed="false">Token breakdown</button><button id="basalt" aria-pressed="false">Basalt</button></nav>
+<div class="appearance">
+<label class="palette" title="Route colors: Astra first, Local second">
+<i class="astra" aria-hidden="true"></i><i class="local" aria-hidden="true"></i>
+<select id="palette" aria-label="Route colors: Astra and Local">
+<option value="classic">Purple &amp; Green</option><option value="fire">Fire &amp; Ice</option>
+<option value="metal">Silver &amp; Gold</option><option value="blue">Blue &amp; Orange</option>
+<option value="rose">Rose &amp; Teal</option>
+</select></label>
+<button id="dark" aria-pressed="true">Dark</button>
+</div></div>
 <div class="row"><h1 id="view-title">Token usage</h1><nav id="range" aria-label="Rolling time range"><button id="hour">1 hour</button><button id="day">24 hours</button><button id="week">7 days</button></nav></div>
 <p class="row"><span id="scope">Usage excludes cache reads</span>
 <label>Refresh every <select id="refresh"><option value="1">1 second</option><option value="2">2 seconds</option><option value="5">5 seconds</option><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option></select></label></p>
@@ -111,6 +159,20 @@ td+td,th+th{padding-left:8px}
 <footer>All OpenCode projects · Refresh pauses in hidden tabs · Direct runner calls are not included in token counts. Token volume is not a billing estimate.</footer>
 <script>
 const $=s=>document.querySelector(s), fmt=n=>n.toLocaleString('en-US')
+const palette=$('#palette'),dark=$('#dark')
+palette.value=appearance.palette||'classic'
+if(!palette.value)palette.value='classic'
+dark.setAttribute('aria-pressed',appearance.mode!=='light')
+function setAppearance(key,value){
+ appearance[key]=value
+ try{localStorage.setItem('hybrideye.'+key,value)}catch{}
+}
+palette.onchange=()=>setAppearance('palette',palette.value)
+dark.onclick=()=>{
+ const enabled=appearance.mode==='light'
+ setAppearance('mode',enabled?'dark':'light')
+ dark.setAttribute('aria-pressed',enabled)
+}
 const routes=['local','astra','other'], names={local:'Local',astra:'Astra',other:'Other'}
 const pct=(n,d)=>d?(100*n/d).toFixed(1)+'%':'—'
 const sum=a=>a.reduce((x,y)=>x+y,0)

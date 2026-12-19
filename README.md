@@ -79,6 +79,10 @@ and never copy another machine's config or history over your own.
 - **Model routes** — local (`basalt`, `lmstudio` providers), Astra
   (`openai/gpt-6.3-astra`) and everything else; the route definitions are
   configurable in the INI file.
+- **Appearance** — a dark toggle (pressed = dark, the default; off = light)
+  and a **Route colors** selector for the Astra and local route colors.
+  Choices apply instantly in every tab and are remembered per browser
+  origin; no server setting is involved.
 
 Token counts are not subscription costs; no dollar amount is ever inferred.
 
