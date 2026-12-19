@@ -1,0 +1,116 @@
+# HybridEye
+
+HybridEye is a local, read-only dashboard for an OpenCode v2 setup. It shows
+which models and routes consume tokens, how much context is reused, which
+sessions are active and how work groups into efforts. An optional tab
+reports what a Basalt inference server is doing. Usage always excludes cache
+reads; cache writes count. HybridEye does not run agents, change routing or
+send prompts to models.
+
+- Python standard library only; no login, package install or frontend build.
+- Loopback-only: the server binds to `127.0.0.1` and checks the `Host`
+  header of every request.
+- The OpenCode CLI manages its own endpoint; HybridEye only calls
+  `opencode api get` and stores no OpenCode credentials.
+
+## Start here
+
+Requirements: Python 3.9+ and the OpenCode v2 CLI on your `PATH`. From the
+clone root, start the foreground server:
+
+```sh
+python3 dashboard.py
+```
+
+Open **[HybridEye](http://127.0.0.1:8765)** and stop the server with
+`Ctrl+C`. On POSIX systems you can instead start the server only when it is
+not already running:
+
+```sh
+python3 -I ensure.py
+```
+
+The helper checks the local page without requesting usage data, launches a
+detached server only if HybridEye is absent and leaves any existing
+instance alone. See [Automatic startup](docs/operations.md#automatic-startup).
+
+## Optional configuration
+
+HybridEye runs on built-in defaults. To customize it, copy the example
+config once and edit it to your liking:
+
+```sh
+mkdir -p ~/.config/HybridEye
+[ -f ~/.config/HybridEye/config.ini ] ||
+  cp config.example.ini ~/.config/HybridEye/config.ini
+```
+
+Settings resolve in order: command-line flags, then `HYBRIDEYE_*`
+environment variables, then the optional INI file, then defaults. The
+server reads them at startup, so restart it after any change. For example,
+with a Basalt metrics wrapper running on the same machine:
+
+```sh
+HYBRIDEYE_BASALT_HOST=127.0.0.1 python3 dashboard.py
+```
+
+See [Operations](docs/operations.md) for keys and flags. The config file
+and the effort history under `~/.local/state/HybridEye/` belong to one
+machine: after `git pull`, restart the server and reload the browser page,
+and never copy another machine's config or history over your own.
+
+## Features
+
+- **Overview** — active sessions with agent bars, token share by route, a
+  token activity chart, the live generation meter (last 60 seconds of output
+  and reasoning) and the model split.
+- **Efforts** — observed runs grouped from session activity; a run completes
+  after an idle gap (20 seconds by default). Server-side sampling continues
+  with the browser closed.
+- **Token breakdown** — counter table excluding cache reads, plus a cache
+  read summary measured against all inclusive traffic.
+- **Basalt (optional)** — the inference server's own state, rates, queued
+  requests and recent finished requests, fetched from a configured host;
+  an empty `basalt_host` disables it. The metrics wrapper `run_basalt.py`
+  is **not bundled** — run your own on a trusted LAN.
+- **Batch reports (optional)** — validation summaries from attached output
+  directories, exposed through the JSON API only via repeatable
+  `--batch DIR`.
+- **Model routes** — local (`basalt`, `lmstudio` providers), Astra
+  (`openai/gpt-6.3-astra`) and everything else; the route definitions are
+  configurable in the INI file.
+
+Token counts are not subscription costs; no dollar amount is ever inferred.
+
+## Documentation
+
+| Guide | Use it to |
+| --- | --- |
+| [Dashboard guide](docs/dashboard.md) | Interpret the tabs, token counts, cache share, charts and Basalt state |
+| [Operations](docs/operations.md) | Start, configure, attach batch reports, tune polling and troubleshoot |
+| [Technical reference](docs/technical-reference.md) | Trace endpoints, data flow, caching, privacy boundaries and tests |
+| [AGENTS.md](AGENTS.md) | Conventions for agents working on this repository |
+
+## Project files
+
+```text
+HybridEye/
+├── AGENTS.md            Conventions for agents working on the project
+├── README.md
+├── config.example.ini   Optional settings template
+├── dashboard.py         Python server and data collectors
+├── ensure.py            Start the local dashboard only if absent (POSIX)
+├── hybrideye_config.py  Settings precedence: flags, env, INI, defaults
+├── index.html           Dashboard layout, styles and browser logic
+├── test_config.py       Settings parsing, precedence and validation tests
+├── test_dashboard.py    Accounting, routing, caching and report tests
+├── test_efforts.py      Effort tracking, merging and persistence tests
+├── test_server.py       HTTP, meter, active-session and Basalt tests
+└── docs/                Guides and technical reference
+```
+
+Run the offline test suite from the clone root:
+
+```sh
+python3 -B -m unittest discover -v
+```

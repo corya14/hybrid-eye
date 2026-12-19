@@ -1,0 +1,47 @@
+# Per-machine settings, credentials and private working notes
+*.ini
+!config.example.ini
+.env
+.env.*
+*.local
+*.pem
+*.key
+*.p12
+*.pfx
+.secrets/
+private/
+local/
+secrets/
+*.local.*
+*.ini.*
+report.md
+docs/hybrid-setup.md
+
+# Session history, batch inputs/outputs and logs
+runs/
+logs/
+*.csv
+*.tsv
+*.json
+*.jsonl
+*.ndjson
+*.log
+*.sqlite*
+*.db
+*.bak
+*.tmp
+
+# Python, editor and OS artifacts
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*~
+*.swp
