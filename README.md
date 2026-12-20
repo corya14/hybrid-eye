@@ -61,12 +61,16 @@ and never copy another machine's config or history over your own.
 
 ## Features
 
-- **Overview** — active sessions with agent bars, token share by route, a
-  token activity chart, the live generation meter (last 60 seconds of output
-  and reasoning) and the model split.
+- **Overview** — a summary across all routes, a local token share ring,
+  per-session Active now bars with a Show details / Hide details toggle
+  for the token mixes, a token activity chart, the live generation meter
+  (last 60 seconds of output and reasoning, shown per route) and the model
+  split by route; route-level views hide an empty Other route.
 - **Efforts** — observed runs grouped from session activity; a run completes
-  after an idle gap (20 seconds by default). Server-side sampling continues
-  with the browser closed.
+  after an idle gap (20 seconds by default). Expanded cards break each agent
+  into input, output, reasoning and cache writes, with cache reads labeled
+  separately and excluded. Server-side sampling continues with the browser
+  closed.
 - **Token breakdown** — counter table excluding cache reads, plus a cache
   read summary measured against all inclusive traffic.
 - **Basalt (optional)** — the inference server's own state, rates, queued
@@ -79,10 +83,13 @@ and never copy another machine's config or history over your own.
 - **Model routes** — local (`basalt`, `lmstudio` providers), Astra
   (`openai/gpt-6.3-astra`) and everything else; the route definitions are
   configurable in the INI file.
-- **Appearance** — a dark toggle (pressed = dark, the default; off = light)
-  and a **Route colors** selector for the Astra and local route colors.
-  Choices apply instantly in every tab and are remembered per browser
-  origin; no server setting is involved.
+- **Appearance** — a **Settings** button in the header opens a floating
+  panel with a dark toggle (pressed = dark, the default; off = light), a
+  **Route colors** selector for the Astra and local route colors and the
+  **Refresh every** interval. The panel starts closed and closes again
+  from the button, the Escape key or a click outside. Choices apply
+  instantly in every tab and are remembered per browser origin; no
+  server setting is involved.
 
 Token counts are not subscription costs; no dollar amount is ever inferred.
 
@@ -111,6 +118,7 @@ HybridEye/
 │   ├── test_config.py   Settings parsing, precedence and validation tests
 │   ├── test_dashboard.py  Accounting, routing, caching and report tests
 │   ├── test_efforts.py  Effort tracking, merging and persistence tests
+│   ├── test_overview.py Overview UI test via local Chrome (skipped when absent)
 │   └── test_server.py   HTTP, meter, active-session and Basalt tests
 └── docs/                Guides and technical reference
 ```

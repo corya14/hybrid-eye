@@ -225,8 +225,9 @@ class CountsContract(unittest.TestCase):
 class BucketCache(unittest.TestCase):
     """bucket(start, end, refresh) caches per (start, end, refresh) key."""
 
-    ROUTES = {'astra': {'total': 10, 'read': 8}, 'local': {'total': 20, 'read': 1},
-              'other': {'total': 30, 'read': 0}}
+    ROUTES = {'astra': dict(total=10, read=8, input=2, output=0, reasoning=0, write=0),
+              'local': dict(total=20, read=1, input=10, output=5, reasoning=3, write=1),
+              'other': dict(total=30, read=0, input=20, output=5, reasoning=1, write=4)}
 
     def setUp(self):
         bucket.cache_clear()
@@ -240,6 +241,7 @@ class BucketCache(unittest.TestCase):
             first = bucket(1000, 2000, 0)
             second = bucket(1000, 2000, 0)
         self.assertEqual(first, {'astra': 10, 'local': 20, 'other': 30,
+                                 'detail': dict(input=32, output=10, reasoning=4, write=5),
                                  'reads': {'astra': 8, 'local': 1, 'other': 0}})
         self.assertEqual(second, first)
         # Identical key: the underlying fetch happens only once.

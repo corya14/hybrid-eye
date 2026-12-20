@@ -89,17 +89,21 @@ wrapper metrics never appear in them; they come only from `/basalt`.
 | `sessions`, `subagents`, `prompts` | Counts returned by the range stats request |
 | `routes` | `local`, `astra`, `other`; each has `input`, `output`, `reasoning`, `read`, `write`, `steps`, `total` |
 | `generated` | Output plus reasoning per route for `[now − 60000, now)` |
-| `bars` | Ordered intervals with `start`, `end`, inclusive route totals and per-route `reads` |
-| `active` | `count`, `rows` and `withoutReads` sorted by the respective totals; each row has `agent`, `route`, inclusive `tokens` and `read`; `null` until the first successful sample or while unavailable |
-| `efforts` | `available`, `idleSeconds` and `items` (newest first, at most 100, including the open one); each item has `number`, `start`, `end` in Unix milliseconds, `status` (`active`, `pending` or `complete`), `agents` (`agent`, `route`, `tokens`, `read`, `generated`) and `timeline` (`[startMS, endMS]` pairs); identical for every period |
+| `generationDetail` | `output` and `reasoning` per route for the same last-minute window; `generated[k] = generationDetail[k].output + generationDetail[k].reasoning` |
+| `bars` | Ordered intervals with `start`, `end`, inclusive route totals, per-route `reads` and a `detail` object with `input`, `output`, `reasoning` and `write` summed across routes for the interval |
+| `active` | `count`, `rows` and `withoutReads` sorted by the respective totals; each row has `agent`, `route`, inclusive `tokens`, `read` and the session's lifetime `input`, `output`, `reasoning` and `write`; `null` until the first successful sample or while unavailable |
+| `efforts` | `available`, `idleSeconds` and `items` (newest first, at most 100, including the open one); each item has `number`, `start`, `end` in Unix milliseconds, `status` (`active`, `pending` or `complete`), `agents` (`agent`, `route`, `tokens`, `read`, `generated`; newly recorded agents also carry `input`, `output`, `reasoning` and `write`, while agents restored from older history keep only the counters they were recorded with — missing ones are omitted, never zero-filled) and `timeline` (`[startMS, endMS]` pairs); identical for every period |
 | `batches` | Ordered four-counter summaries or `null` for unavailable reports |
+
+These additions are additive: they reuse the cached interval buckets, the
+last-minute stats request that feeds `generated` and the background session
+sample, so no extra CLI calls are made.
 
 ### Reproducing the dashboard numbers
 
-The API always returns inclusive counters; the response format is
-unchanged. The browser permanently subtracts cache reads from displayed
-usage without modifying the snapshot; there is no reads-inclusive view
-in the UI. To reproduce the dashboard:
+The API always returns inclusive counters. The browser permanently
+subtracts cache reads from displayed usage without modifying the snapshot;
+there is no reads-inclusive view in the UI. To reproduce the dashboard:
 
 | Display | Calculation |
 | --- | --- |
@@ -107,8 +111,10 @@ in the UI. To reproduce the dashboard:
 | Tokens excluding reads | Sum of route volumes, including cache writes |
 | Local token share | Local-route volume divided by the sum of all route volumes, both excluding reads |
 | Token activity | `bar[k] - bar.reads[k]` per segment; peak is the largest adjusted bar sum |
-| Active now | Use `active.withoutReads` and display `tokens - read` per row |
-| Efforts | Display `tokens - read` per agent row; `generated` and timeline are unaffected; the selected period is ignored |
+| Activity tooltip detail | The interval's `detail` counters as reported: `input`, `output`, `reasoning` and `write` summed across routes, never including reads |
+| Live generation by route | `generationDetail[k].output` and `generationDetail[k].reasoning`; the meter total sums both over all routes |
+| Active now | Use `active.withoutReads` and display `tokens - read` per row; only `tokens` is inclusive — the row's `input`, `output`, `reasoning` and `write` sum to `tokens - read` |
+| Efforts | Display `tokens - read` per agent row; `generated` and timeline are unaffected; the selected period is ignored. Per-agent `input`, `output`, `reasoning` and `write` exist only on newly recorded agents; they sum to `tokens - read`, and only `tokens` is inclusive |
 | Cache read summary | Sum of route reads divided by the sum of **inclusive** route totals |
 | Basalt rows | The prompt-token column is `prompt_tokens - reused`; `reused` is shown separately; the raw `prompt_tokens` total is never displayed |
 
@@ -119,6 +125,15 @@ together. `active.count` can exceed the rows shown. If `active` is
 `null`, the count is unknown, not zero. The cache summary's percentage,
 `generated`, session counts, batch metrics and effort timing are
 unaffected by the read exclusion.
+
+The Overview presentation layer is client-side rendering only: the local
+token share ring, the segmented token mix bars with color-keyed exact
+counts, the Active now **Show details** / **Hide details** toggle (page
+state that starts hidden on every load, not a stored preference) and the
+omission of an empty **Other** route from Model split, Token breakdown,
+Token activity, Live generation and effort route splits. None of it
+changes a snapshot field, a total, a share or a ranking; actual session
+and agent rows are always shown, and the API stays inclusive.
 
 ## Configuration
 
@@ -169,12 +184,17 @@ is configured.
    allowlisted fields in memory — known agent names or `other`, route,
    lifetime counters, `created`/`busy`/`idle` timestamps and `parentID` —
    and session IDs never leave the process. `ranking()` derives the
-   Active now lists from the same sample. Failed lookups can reduce the
-   visible list without changing the count.
+   Active now lists from the same sample, and each row carries the
+   session's lifetime input, output, reasoning, read and write counters.
+   Failed lookups can reduce the visible list without changing the count.
 4. `Efforts.update()` diffs each session's lifetime counters against the
    previous sample — a zero base for sessions created after it, and no
    backfill for older ones — and attributes each delta to the root
-   session reached by following `parentID`. Gaps shorter than
+   session reached by following `parentID`. Each recorded agent
+   accumulates the input, output, reasoning, read and write deltas
+   alongside its inclusive total and `generated`; agents restored from
+   pre-change history keep only `tokens`, `read` and `generated`, and
+   missing counters stay omitted. Gaps shorter than
    `idleSeconds` merge into the open effort; gaps at or above the
    threshold complete it and the next activity opens a new numbered
    effort. `Efforts.save()` atomically rewrites at most the 100 newest
@@ -231,9 +251,10 @@ server-side state is the effort history
 `~/.local/state/HybridEye/efforts-<port>.json`: owner-only (directory
 0700, file 0600) and limited to numbers, timestamps, statuses, per-agent
 aggregates and activity windows — never session IDs, titles or prompts.
-Restoring discards unknown fields and closes every record. The foreground
-server writes routine HTTP request logs to stderr; `ensure.py` discards
-the detached server's stderr.
+Restoring discards unknown fields, omits counters that older records never
+recorded, and closes every record. The foreground server writes routine
+HTTP request logs to stderr; `ensure.py` discards the detached server's
+stderr.
 
 Run the offline suite from the project root:
 
@@ -247,29 +268,40 @@ tests. Basalt fetch behavior — validation, the 3-second timeout, the
 64 KiB limit, the shared 0.5-second success/failure cache and the fixed
 503 body — is covered in `tests/test_server.py` against a mocked metrics
 host. Settings precedence, INI validation and startup error cases are
-covered in `tests/test_config.py`.
+covered in `tests/test_config.py`. `tests/test_overview.py` optionally
+drives the Overview page in a locally installed Chrome with synthetic
+fixtures and skips itself when Chrome is absent.
 
 After changing `index.html`, reload the page. After changing the
 server code, [stop and restart the server](operations.md#automatic-startup);
 `ensure.py` leaves a running instance untouched.
 
-The Python suite does not exercise the browser. For a manual smoke test:
+The optional browser test uses synthetic data. For a manual smoke test with live data:
 
 1. Open a fresh page. Verify the 1-hour range, the fixed
-   **Usage excludes cache reads** note and the **Tokens excluding reads**
-   total.
+   **Usage excludes cache reads** note, the **Tokens excluding reads**
+   total and the local share ring. Active now starts collapsed:
+   **Show details** reveals every session's token mix and **Hide details**
+   hides it again.
 2. Select each range and inspect a bar. The historical interval changes;
-   live generation remains a rolling minute.
+   live generation remains a rolling minute. The bar tooltip lists the
+   interval-wide input, output, reasoning and cache-write totals, and the
+   live card shows output and reasoning per route.
 3. With nonzero reads, open the **Token breakdown** tab. The counter
    table has no read row and its totals exclude reads, while the cache
    read summary shows per-route reads and a share of inclusive traffic.
-   On Overview, the active bars follow the reads-excluded ranking.
+   On Overview, the active bars follow the reads-excluded ranking. With
+   **Other** empty, the route-level views leave it out while actual
+   session and agent rows still appear.
 4. Check that a new active session appears after an active-list refresh and
    disappears when it ends. Very short sessions may fall between polls.
 5. Open the **Efforts** tab. The range selector hides and the cards come
    from the monitor copy, not the request. Expand a card to inspect agent
    totals, the rate and the timeline windows. Effort token totals exclude
-   cache reads; generation and timing are unaffected.
+   cache reads; generation and timing are unaffected. Newly recorded
+   agents list input, output, reasoning and cache writes with the
+   excluded read labeled separately; agents from older history omit
+   those counters.
 6. Open the **Basalt** tab. The range selector hides and the browser stops
    requesting usage periods. The header shows the sampled local time,
    state, generation and prefill rates and the queue counts; finished rows

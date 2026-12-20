@@ -21,6 +21,7 @@ from hybrideye_config import DEFAULTS, settings
 LOCAL_PROVIDERS = tuple(DEFAULTS["local_providers"].split(","))
 ASTRA_MODEL = tuple(DEFAULTS["astra_model"].split("/", 1))
 FIELDS = ("input", "output", "reasoning", "read", "write")
+USAGE_FIELDS = tuple(k for k in FIELDS if k != "read")
 POLL_LOCK = threading.Lock()
 
 
@@ -72,6 +73,7 @@ def stats(start, end):
 def bucket(start, end, refresh):
     routes = stats(start, end)["routes"]
     return dict(reads={k: v["read"] for k, v in routes.items()},
+                detail={k: sum(row[k] for row in routes.values()) for k in USAGE_FIELDS},
                 **{k: v["total"] for k, v in routes.items()})
 
 
@@ -113,7 +115,7 @@ def observe():
 
 def ranking(sessions, sample):
     rows = [dict(agent=s["agent"], route=s["route"], tokens=sum(s["usage"].values()),
-                 read=s["usage"]["read"]) for s in sample.values() if s["live"]]
+                 **{k: s["usage"][k] for k in FIELDS}) for s in sample.values() if s["live"]]
     rows.sort(key=lambda row: row["tokens"], reverse=True)
     without_reads = sorted(rows, key=lambda row: row["tokens"] - row["read"], reverse=True)
     return dict(count=len(sessions), rows=rows[:12], withoutReads=without_reads[:12])
@@ -126,7 +128,8 @@ def restored(item):
         if row["agent"] not in AGENTS or row["route"] not in ROUTES:
             raise ValueError("Invalid history")
         agents.append(dict(agent=row["agent"], route=row["route"],
-                           **{k: counter(row[k]) for k in ("tokens", "read", "generated")}))
+                           **{k: counter(row[k]) for k in ("tokens", "read", "generated")},
+                           **{k: counter(row[k]) for k in USAGE_FIELDS if k in row}))
     spans = [[counter(a), counter(b)] for a, b in item["timeline"]]
     if not spans or any(a > b for a, b in spans) or item["start"] > item["end"]:
         raise ValueError("Invalid history timeline")
@@ -190,10 +193,12 @@ class Efforts:
             if (agent["agent"], agent["route"]) == (row["agent"], row["route"]):
                 break
         else:
-            agent = dict(agent=row["agent"], route=row["route"], tokens=0, read=0, generated=0)
+            agent = dict(agent=row["agent"], route=row["route"], tokens=0, generated=0,
+                         **dict.fromkeys(FIELDS, 0))
             item["agents"].append(agent)
         agent["tokens"] += sum(delta.values())
-        agent["read"] += delta["read"]
+        for key in FIELDS:
+            agent[key] += delta[key]
         agent["generated"] += delta["output"] + delta["reasoning"]
 
     def update(self, now, sample):
@@ -290,6 +295,8 @@ def snapshot(period, paths, second):
     minute = stats(now - 60000, now)["routes"]
     generated = {key: row["output"] + row["reasoning"] for key, row in minute.items()}
     return dict(**result, bars=chart(period, second // 15), generated=generated,
+                generationDetail={key: {k: row[k] for k in ("output", "reasoning")}
+                                  for key, row in minute.items()},
                 batches=batches(paths), now=now)
 
 

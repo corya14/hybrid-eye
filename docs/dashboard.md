@@ -3,9 +3,10 @@
 Open [HybridEye](http://127.0.0.1:8765). If it is not running, see
 [Start here](../README.md#start-here) or [Operations](operations.md).
 
-**Refresh every** defaults to one second. Choose 2, 5, 15, 30 or 60 seconds
-to slow both usage and Basalt polling. The browser remembers your choice
-when local storage is available. Both streams pause in hidden tabs and
+The **Refresh every** control in the Settings panel defaults to one
+second. Choose 2, 5, 15, 30 or 60 seconds to slow both usage
+and Basalt polling. The browser remembers your choice when local
+storage is available. Both streams pause in hidden tabs and
 wait for their own outstanding request to finish. Usage polling backs off
 to at least five seconds on errors. Overview polls `/basalt` independently
 of usage requests. The Basalt tab polls only `/basalt`. Basalt is
@@ -13,15 +14,18 @@ unconfigured by default: until you set a metrics host, the Basalt views
 show a setup hint and stop polling, and usage is unaffected. See
 [Operations](operations.md).
 
-Two appearance controls sit beside the dashboard views. The **dark** toggle
-is pressed for dark mode — the default — and off for light. The **Route
-colors** selector picks the Astra and local route colors, named Astra
-first: Purple & Green (default), Fire & Ice, Silver & Gold, Blue & Orange
-or Rose & Teal. Both apply instantly across all tabs without a new
-request, and neither changes the refresh interval, time window or data.
-Like the refresh choice, they are remembered in browser local storage per
-origin (`hybrideye.mode`, `hybrideye.palette`); if storage is unavailable,
-they still work until the page reloads.
+A **Settings** button in the header opens a floating panel; it starts
+closed and closes again from the button, the Escape key or a click
+outside. The panel holds the two appearance controls and the refresh
+interval. The **dark** toggle is pressed for dark mode — the default —
+and off for light. The **Route colors** selector picks the Astra and
+local route colors, named Astra first: Purple & Green (default), Fire &
+Ice, Silver & Gold, Blue & Orange or Rose & Teal. Both apply instantly
+across all tabs without a new request, and neither changes the refresh
+interval, time window or data. Like the refresh choice, they are
+remembered in browser local storage per origin (`hybrideye.mode`,
+`hybrideye.palette`); if storage is unavailable, they still work until
+the page reloads.
 
 At the default cadence, the server refreshes active sessions about every
 five seconds and the historical chart about every 15 seconds. Headline
@@ -29,26 +33,28 @@ counts and the meter can update every second. Active-session and effort
 sampling is server-side: the background monitor refreshes them about every
 five seconds even with no browser open.
 The live generation meter sums output and reasoning reported in the rolling
-last 60 seconds, relative to the highest minute observed since page load.
-This measures recorded usage, not streaming model decode speed. Updates can
-arrive in bursts as steps finish.
+last 60 seconds, relative to the highest minute observed since page load,
+and lists output and reasoning separately for each route. This measures
+recorded usage, not streaming model decode speed. Updates can arrive in
+bursts as steps finish.
 
 ## Reading the numbers
 
 The page has four tabs: **Overview**, **Efforts**, **Token breakdown** and
-**Basalt**.
+**Basalt**. Overview uses a compact layout with tighter spacing between
+its panels.
 
 | Tab | Display | What it answers | Scope |
 | --- | --- | --- | --- |
-| Overview | Tokens excluding reads | How many tokens did OpenCode record? | Selected window; reads always excluded, writes included |
-| Overview | Local token share and count | What fraction of recorded traffic went through local providers? | Selected window; numerator and denominator both exclude reads |
+| Overview | Tokens excluding reads | How many tokens did OpenCode record across all routes? | Selected window; reads always excluded, writes included |
+| Overview | Local token share ring and count | What fraction of recorded traffic went through local providers? | Selected window; numerator and denominator both exclude reads |
 | Overview | Steps, sessions, prompts and subagents | How much work occurred in the window? | Counts, independent of token counters |
-| Overview | Active now | Which agents are running and how much have they used? | Current count and up to 12 session bars, ranked without reads |
-| Overview | Token activity | When did token volume spike? | Stacked bars excluding reads |
-| Overview | Live generation | How much did the models generate recently? | Last minute, independent of the window |
+| Overview | Active now | Which sessions are running, on which route and how much have they used? | Current count and up to 12 per-session bars of lifetime tokens, ranked without reads; Show details / Hide details toggles every session's token mix, hidden on first load |
+| Overview | Token activity | When did token volume spike? | Stacked bars excluding reads; tooltips add interval-wide input, output, reasoning and cache-write totals across all routes |
+| Overview | Live generation | How much did the models generate recently? | Last minute, independent of the window; output and reasoning listed per route |
 | Overview | Model split | Which route accounted for the traffic? | Selected window, reads excluded |
 | Overview | Basalt summary | What is the Basalt server doing right now? | Compact live summary; independent of the window |
-| Efforts | Effort cards | Which runs happened, how long did they take and which agents worked? | Observed runs, newest first; independent of the window |
+| Efforts | Effort cards | Which runs happened, how long did they take and which agents worked? | Observed runs, newest first; independent of the window; expanded agents list input, output, reasoning and cache writes — reads stay excluded |
 | Token breakdown | Token breakdown | Which counters explain the volume? | Selected window; reads excluded |
 | Token breakdown | Cache read summary | How much input was reused by each route? | Read counts and share of all traffic in the window |
 | Basalt | Server state and rates | What is the Basalt server doing now? | Live snapshot; no time window |
@@ -57,8 +63,8 @@ The page has four tabs: **Overview**, **Efforts**, **Token breakdown** and
 The breakdown table and the cache read summary live together in the Token
 breakdown tab; the cache summary always uses inclusive traffic as its
 denominator.
-On usage views, the note beside the refresh control reads **Usage excludes
-cache reads**; there is no checkbox.
+On usage views, a note reads **Usage excludes cache reads**; there is
+no checkbox.
 
 ### Time windows and attribution
 
@@ -72,22 +78,41 @@ refresh interval, the selected window is not saved as a preference.
 | 24 hours | Previous 24 hours | 1 hour |
 | 7 days | Previous 168 hours | 1 day, aligned to UTC |
 
-Active now shows each session's agent, current model route and lifetime token
-count. Bars compare usage against the largest active session, not task progress.
+Active now lists one bar per active session — its agent, current model route
+and lifetime token count. A **Show details** button, which becomes **Hide
+details**, toggles the token mix of every session at once; the mixes start
+hidden on the initial page load. The Overview summary (all routes), Model
+split (per route) and Active now (lifetime per session) all render their
+token mix as a segmented bar with color-keyed exact counts for input,
+output, reasoning and cache write — cache read stays excluded and is
+labeled separately where reported, and the live generation meter's mix
+covers output and reasoning only. Mix colors follow the **Route colors**
+selection: per-route bars and keys use shades of the chosen route color,
+while the combined Overview summary and the token activity detail use
+shades of a blend of the Astra and Local colors, not weighted by
+traffic. Exact counts remain unchanged. Bars compare usage against the
+largest active session, not task progress.
 Repeated agent names on the same route are numbered by rank, not permanent ID.
 Bars appear and disappear on active-session refreshes; very short runs may
 finish between checks.
 
 - The time buttons select a rolling window across all OpenCode projects.
-  They are hidden on the Efforts and Basalt tabs, whose data does not
-  depend on the window. Hover, focus or tap a chart bar for its breakdown. The first and
+  They stay directly visible on Overview and Token breakdown and are
+  hidden on the Efforts and Basalt tabs, whose data does not depend on
+  the window. Hover, focus or tap a chart bar for its breakdown:
+  reads-excluded tokens per route plus interval-wide input, output,
+  reasoning and cache-write totals across all routes. The first and
   last intervals can be partial. Daily boundaries use UTC; shorter labels
   use browser time. Closed bars may lag late usage updates by up to five
   minutes.
 - Totals always add input, output, reasoning and cache writes, and always
   exclude cache reads. That applies to totals, local token share, model
-  split, chart, breakdown, active session rankings and effort token
-  counts; there is no toggle. The **Cache read summary** in Token
+  split, chart, chart tooltips, breakdown, active session rankings,
+  expanded effort agent counters and effort token counts; there is no
+  toggle. The expanded counter details — chart tooltips and effort agent
+  rows — list input, output, reasoning and cache writes; they never
+  include reads, and an effort agent's read count, where reported, appears
+  separately labeled as excluded. The **Cache read summary** in Token
   breakdown reports reads separately and always uses **all (inclusive)
   tokens** as its denominator. The **Cache read** row never appears in
   the counter table. Neither view represents dollars or subscription
@@ -99,6 +124,13 @@ finish between checks.
   Active sessions show lifetime tokens, not just the selected window.
   Their current model may differ from earlier steps. The 12 highest lifetime
   token counts are shown first.
+- An empty **Other** route is left out of route-level displays: Model split
+  and Token breakdown omit it while it has no inclusive tokens, Token
+  activity omits it while no interval carries read-free volume, Live
+  generation omits it while nothing was generated, and an expanded effort
+  card omits its Other route split while no Other agent has inclusive
+  tokens. Actual session and agent rows are still shown, and the totals,
+  shares and rankings are unchanged.
 - The Python runner bypasses OpenCode. Its `astra-report.json` supplies final
   counts, not live progress or token usage. Retries = attempts minus items.
   A validation pass does not establish semantic correctness.
@@ -119,6 +151,8 @@ never split their root's run.
 - Elapsed time excludes the final idle wait but includes internal pauses
   shorter than the threshold. Expand a card for per-route and per-agent
   token totals, generation, an approximate rate and the activity windows.
+  Agent rows list input, output, reasoning and cache-write counts; the
+  excluded cache read is labeled separately.
 - These are estimates from observed lifetime token deltas only. Sessions
   that already existed when the server started are not backfilled, and very
   short tasks or model changes between samples can be missed. Direct runner
@@ -126,7 +160,11 @@ never split their root's run.
 - The 100 newest efforts, including the open one, are saved owner-only in
   `~/.local/state/HybridEye/efforts-<port>.json`: numbers, timestamps,
   statuses, agent aggregates and windows — never IDs, titles or prompts.
-  Restarting the server closes all previous records as complete.
+  Restarting the server closes all previous records as complete. Agents
+  recorded by older versions keep their `tokens`, `read` and `generated`
+  aggregates; the input, output, reasoning and cache-write counters are
+  missing for them, and the UI omits what a record does not have instead
+  of showing zeros.
 - Token totals exclude cache reads; generation and timing are unaffected.
   If session sampling fails, the tab reports that tracking is
   unavailable and retries on the next sample.
@@ -186,7 +224,9 @@ output tokens. Assume all other counters are zero.
 
 The cache read summary divides by the inclusive 115,000 while every usage
 total and the local token share divide by the read-free 35,000. The read
-share is not a cache hit rate per request. Nor does the local token share
+share is not a cache hit rate per request. Cache reads reflect repeated
+context reuse and can dominate usage comparisons; they are not a cost
+statement. Nor does the local token share
 tell you what percentage of tasks ran locally or how much you saved: one
 long context can outweigh many short tasks.
 If all of those steps occurred in the latest minute, the live meter would
@@ -201,7 +241,9 @@ not as a dashboard card.
 The server uses `opencode api get` for `/api/experimental/session/stats`,
 `/api/session/active`, recent session lists and session metadata. No
 message history, checkpoint, raw batch file or credentials are needed. Only
-allowlisted counts and labels reach the browser. The Basalt tab separately
+allowlisted counts and labels reach the browser. The expanded per-route and
+per-counter details reuse those same samples and requests; no additional
+calls are made. The Basalt tab separately
 fetches the Basalt server's read-only metrics endpoint on the configured
 host — unconfigured by default, so no request is made until you set one;
 only numeric counters and state strings are read, never prompts, replies

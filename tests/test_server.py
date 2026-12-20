@@ -76,6 +76,7 @@ class Server(unittest.TestCase):
         with patch.object(app, "stats", return_value=sample) as stats, patch.object(app, "chart"):
             data = app.snapshot("hour", (), 1)
             self.assertEqual(data["generated"], {"local": 19})
+            self.assertEqual(data["generationDetail"], {"local": {"output": 15, "reasoning": 4}})
             stats.assert_called_with(data["now"] - 60000, data["now"])
 
     def test_top_sessions(self):
@@ -87,6 +88,9 @@ class Server(unittest.TestCase):
             self.assertEqual(result["count"], 15)
             self.assertEqual(result["rows"][0]["tokens"], 100)
             self.assertEqual(result["rows"][0]["read"], 100)
+            self.assertEqual(result["withoutReads"][0],
+                             dict(agent="other", route="other", tokens=14, input=14,
+                                  output=0, reasoning=0, read=0, write=0))
             self.assertEqual([r["tokens"] for r in result["withoutReads"]], list(range(14, 2, -1)))
 
 

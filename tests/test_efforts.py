@@ -45,6 +45,7 @@ class Tracking(unittest.TestCase):
         self.assertEqual(a["timeline"], [[1000, 6000]])
         self.assertEqual(b["agents"][0]["tokens"], 10)
         self.assertEqual(a["agents"][1], dict(agent="worker", route="local", tokens=60,
+                                              input=12, output=12, reasoning=12, write=12,
                                               read=12, generated=24))
         h.update(26000, {})
         self.assertEqual([x["status"] for x in h.items], ["complete", "complete"])
@@ -57,6 +58,21 @@ class Tracking(unittest.TestCase):
         self.assertEqual(h.items[0]["timeline"], [[2000, 4000]])
         h.update(12000, {})
         self.assertEqual(h.items[0]["status"], "complete")
+
+    def test_detail_round_trip_and_legacy_history(self):
+        h = self.history
+        h.update(1000, {"s": row(True, 10)})
+        current = row(True, 10)
+        current["usage"].update(input=15, output=14, reasoning=13, read=12, write=11)
+        h.update(2000, {"s": current})
+        h.save()
+        item = app.Efforts(h.path).items[0]
+        agent = item["agents"][0]
+        self.assertEqual(agent, dict(agent="hybrid", route="astra", tokens=15, generated=7,
+                                     input=5, output=4, reasoning=3, read=2, write=1))
+        legacy = dict(agent="hybrid", route="astra", tokens=15, generated=7, read=2)
+        item["agents"] = [dict(legacy, title="private")]
+        self.assertEqual(app.restored(item)["agents"], [legacy])
 
     def test_lookup_gap_and_partial_history_recovery(self):
         h = self.history
