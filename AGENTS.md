@@ -21,6 +21,13 @@ Check related guides for stale examples, removed features and contradictory
 defaults. Verify commands, relative links and heading anchors. Label planned
 behavior as such. Update this file when the project conventions change.
 
+## Commit small and often
+
+Commit locally at each tested logical milestone, and before starting a
+new revision, so every change stays easy to revert. Stage only the
+intended changes, include the related docs and tests in the same commit
+and write a descriptive message. Do not push unless the user asks.
+
 ## Design and data boundaries
 
 - Keep the dashboard read-only, loopback-only and passwordless unless the
