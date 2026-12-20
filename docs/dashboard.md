@@ -60,7 +60,7 @@ Model split panels the full width.
 | Efforts | Effort cards | Which runs happened, how long did they take and which agents worked? | Observed runs, newest first; independent of the window; expanded agents render a route-shaded segmented mix of input, output, reasoning and cache writes — reads stay excluded |
 | Token breakdown | Token breakdown | Which counters explain the volume? | Selected window; reads excluded |
 | Token breakdown | Cache read summary | How much input was reused by each route? | Read counts and a share ring against all inclusive traffic in the window |
-| Token breakdown | Token activity | When did volume spike — by type or by route? | One chart: **By type** (default) stacks each interval's input, output, reasoning and cache writes; **By route** stacks the read-free per-route totals; both share intervals, peak scale and the hover, focus or tap detail; reads excluded |
+| Token breakdown | Token activity | When did volume spike — by type or by route? | One chart: **By type** (default) stacks each interval's input, output, reasoning and cache writes in neutral grayscale; **By route** stacks the read-free per-route totals in the palette route colors; both share intervals and the peak scale, and hover, focus or tap shows the interval time and read-free total with a grayscale counter detail by type or a route mix of exact totals and shares by route; reads excluded |
 | Basalt | Server state and rates | What is the Basalt server doing now? | Live snapshot; no time window |
 | Basalt | Finished requests | How did the most recent requests perform? | Up to 12 newest finished requests; no time window |
 
@@ -68,12 +68,15 @@ The breakdown table, the cache read summary and the single Token activity
 chart live together in the Token breakdown tab; the cache summary always
 uses inclusive traffic as its denominator. **By type** (default) and
 **By route** buttons switch what the stacks show — each interval's
-input, output, reasoning and cache-write counts, or the read-free
-per-route totals — from the same cached interval buckets. Both modes
-share the intervals, the peak label and the hover, focus or tap detail:
-read-free tokens per route plus the interval-wide input, output,
-reasoning and cache-write mix. The mode is page state: polling, view
-switches and range changes keep it, and every reload returns to By type.
+input, output, reasoning and cache-write counts in neutral grayscale, or
+the read-free per-route totals in the palette route colors — from the
+same cached interval buckets. Both modes share the intervals, the peak
+label and the hover, focus or tap detail: the interval time and the
+read-free total, plus a mix that follows the mode — grayscale input,
+output, reasoning and cache-write counters with no route totals by type,
+or a route mix of exact totals and shares with no token type counts by
+route. The mode is page state: polling, view switches and range changes
+keep it, and every reload returns to By type.
 Overview omits its entire title row — no view title, range text or
 note — with no replacement. On Efforts and Token breakdown, a note
 reads **Usage excludes cache reads**; there is no checkbox.
@@ -114,11 +117,9 @@ the **Route colors** selection: per-route bars and keys use shades of the
 chosen route color — the Efforts agent rows take their agent's route color —
 while the combined Overview summary keeps shades of a blend of the Astra
 and Local colors, not weighted by traffic. The chart's By type stacks and
-its shared interval-detail mix instead use two shades of each selected
-palette color: input and reasoning in shades of the Astra color, output
-and cache writes in shades of the Local color. These type colors do not
-imply route attribution — an input segment in the Astra shade says nothing
-about which route recorded it. By route stacks use the route colors.
+its interval detail instead use neutral grayscale shades that never
+follow the palette, so no segment or key implies route attribution.
+By route stacks and its route mix use the palette route colors.
 Exact counts remain unchanged. Bars compare usage against the largest
 active session, not task progress.
 Repeated agent names on the same route are numbered by rank, not permanent ID.
@@ -126,21 +127,23 @@ Bars appear and disappear on active-session refreshes; very short runs may
 finish between checks.
 
 - The time buttons select a rolling window across all OpenCode projects.
-  Hover, focus or tap a chart bar — in either mode — for its breakdown:
-  reads-excluded tokens per route plus interval-wide input, output,
-  reasoning and cache-write totals across all routes. The first and
-  last intervals can be partial. Daily boundaries use UTC; shorter labels
-  use browser time. Closed bars may lag late usage updates by up to five
-  minutes.
+  Hover, focus or tap a chart bar — in either mode — for the interval
+  time and the read-free total plus the mode's breakdown: by type,
+  grayscale input, output, reasoning and cache-write totals across all
+  routes with no per-route split; by route, a mix bar with the exact
+  read-free totals and shares of Local, Astra and Other when plotted and
+  no token type counts. The first and last intervals can be partial.
+  Daily boundaries use UTC; shorter labels use browser time. Closed bars
+  may lag late usage updates by up to five minutes.
 - Totals always add input, output, reasoning and cache writes, and always
   exclude cache reads. That applies to totals, local token share, model
-  split, the Token activity chart in both modes and its shared interval
+  split, the Token activity chart in both modes and its interval
   detail, breakdown, active session rankings, expanded effort agent
   counters and effort token counts; there is no toggle. The expanded
-  counter details — the chart's interval detail and effort agent rows —
-  report input, output, reasoning and cache writes; they never include
-  reads, and an effort agent's read count, where reported, appears
-  separately labeled as excluded. The
+  counter details — the chart's By type interval detail and effort agent
+  rows — report input, output, reasoning and cache writes; they never
+  include reads, and an effort agent's read count, where reported,
+  appears separately labeled as excluded. The
   **Cache read summary** in Token breakdown reports reads separately as a
   share ring and always uses **all (inclusive) tokens** as its
   denominator. The **Cache read** row never appears in the counter table.

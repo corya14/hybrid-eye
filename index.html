@@ -33,13 +33,13 @@ try{
 :root[data-mode=light][data-palette=blue]{--astra:#a63f00;--local:#1855b6;--other:#13673b}
 :root[data-mode=light][data-palette=rose]{--astra:#ad205d;--local:#006965;--other:#825600}
 body{background:var(--page);color:var(--ink);font:15px system-ui;margin:auto;max-width:1180px;padding:0 4% 10px}
-header,.row,nav,.keys{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:12px}
 header{min-height:58px;padding:9px 0;border-bottom:1px solid var(--line)}
 header strong{white-space:nowrap}
 header #status{margin-left:auto}
 strong{font-size:19px;letter-spacing:-.5px}
 strong svg{vertical-align:middle;margin-right:10px}
-small,footer,p,#status,.keys{font-size:13px;color:var(--muted);line-height:1.6}
+small,footer,p,#status{font-size:13px;color:var(--muted);line-height:1.6}
 h1{font-size:22px;letter-spacing:-.6px;margin:0}
 h2{font-size:16px;font-weight:600;margin:0}
 nav{gap:3px;background:var(--control);padding:4px;border-radius:10px}
@@ -82,7 +82,7 @@ article{min-width:0;background:var(--card);border:1px solid var(--line);border-r
 .summary>small{padding-top:5px;border-top:1px solid var(--line);font-size:12px}
 #session-detail{font-size:12px;background:var(--control);border:1px solid var(--line);padding:5px 10px}
 .mix{display:grid;container-type:inline-size;gap:5px;margin-top:6px;text-transform:none;font-variant-numeric:tabular-nums}
-.mix,.reads{
+.mix[data-route],.reads{
  --base:color-mix(in oklab,var(--astra),var(--local));
  --input:var(--base);
  --output:color-mix(in oklab,var(--base) 68%,var(--card));
@@ -116,7 +116,6 @@ article{min-width:0;background:var(--card);border:1px solid var(--line);border-r
 b,td,.num,#tip{font-variant-numeric:tabular-nums}
 .local{color:var(--local)}.astra{color:var(--astra)}.other{color:var(--other)}
 #status.live{color:var(--live)}#status.other{color:var(--warning)}
-.keys{justify-content:flex-start;flex-wrap:wrap}
 i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;background:currentColor}
 .activity{grid-template-columns:1fr 1.3fr}
 .activity .item{padding:10px 0;font-size:14px}
@@ -129,11 +128,11 @@ i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;b
 .activity .strip{height:14px;margin:12px 0}
 .activity .reuse{padding:3px 6px}
 .chart{display:flex;flex-direction:column}
-.chart,.chart .mix{
- --input:color-mix(in oklab,var(--astra) 85%,var(--ink));
- --output:color-mix(in oklab,var(--local) 85%,var(--ink));
- --reasoning:color-mix(in oklab,var(--astra) 62%,var(--card));
- --write:color-mix(in oklab,var(--local) 62%,var(--card))}
+.by-type{--input:#dedede;--output:#898989;--reasoning:#b4b4b4;--write:#606060}
+:root[data-mode=light] .by-type{--input:#414141;--output:#939393;--reasoning:#686868;--write:#bcbcbc}
+.by-type :focus-visible{outline-color:var(--input)}
+.chart:not(.by-type) .mix-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr))}
+.chart:not(.by-type) .mix-key{color:var(--tone)}
 .chart h2{margin-right:auto}
 .chart nav button{padding:5px 10px}
 .chart .row,.effort .row{flex-wrap:wrap;gap:5px 10px}
@@ -293,14 +292,17 @@ let visibleAgents=new Set(),openEfforts=new Set(),sessionDetail=false
 const adjusted=(tokens,read)=>tokens-read
 const counterLabels={input:'Input',output:'Output',reasoning:'Reasoning',write:'Cache write',read:'Cache read (excluded)'}
 const usageKeys=['input','output','reasoning','write']
+function mixSegments(row,keys,labels,total,shares=false){
+ return `<div class="mix-rail" aria-hidden="true">${keys.map(k=>`<span style="--tone:var(--${k});width:${total?100*row[k]/total:0}%"></span>`).join('')}</div>
+ <div class="mix-grid">${keys.map(k=>`<span class="mix-key" style="--tone:var(--${k})">${labels[k]}<b>${fmt(row[k])}${shares?` · ${pct(row[k],total)}`:''}</b></span>`).join('')}</div>`
+}
 function tokenMix(row,route){
  const keys=usageKeys.filter(k=>Number.isFinite(row?.[k]))
  const total=sum(keys.map(k=>row[k]))
  const read=Number.isFinite(row?.read)
  if(!keys.length&&!read)return ''
  return `<div class="mix" data-route="${routes.includes(route)?route:'combined'}">
- ${keys.length?`<div class="mix-rail" aria-hidden="true">${keys.map(k=>`<span style="--tone:var(--${k});width:${total?100*row[k]/total:0}%"></span>`).join('')}</div>
- <div class="mix-grid">${keys.map(k=>`<span class="mix-key" style="--tone:var(--${k})">${counterLabels[k]}<b>${fmt(row[k])}</b></span>`).join('')}</div>`:''}
+ ${keys.length?mixSegments(row,keys,counterLabels,total):''}
  ${read?`<div class="reuse"><span>${counterLabels.read}</span>${fmt(row.read)}</div>`:''}</div>`
 }
 function metrics(d){
@@ -432,9 +434,11 @@ function renderActivity(intervals,focused,focusedMode){
  <div class="row"><small>${axis(bars[0].start)}</small><small>Peak ${fmt(maximum)}</small><small>${axis(bars.at(-1).end)}</small></div>
  <div id="tip"></div>`
  function show(b){
+  const values=byType?b.detail:b
+  const total=sum(keys.map(k=>values[k]))
   $('#tip').innerHTML=`<div class="row"><span>${axis(b.start)} – ${axis(b.end)}</span>
-   <div class="keys">${plotted.map(k=>`${label(k)} <b>${fmt(b[k])}</b>`).join('')}</div></div>
-   ${tokenMix(b.detail)}`
+   <b>${fmt(total)} tokens</b></div>
+   <div class="mix">${mixSegments(values,keys,labels,total,!byType)}</div>`
  }
  chart.querySelectorAll('button[data-mode]').forEach(button=>button.onclick=()=>{
   if(activityMode===button.dataset.mode)return

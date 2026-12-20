@@ -76,9 +76,13 @@ and never copy another machine's config or history over your own.
 - **Token breakdown** — counter table excluding cache reads, a cache read
   share ring measured against all inclusive traffic and the single Token
   activity chart with **By type** (default) and **By route** buttons:
-  type stacks each interval's input, output, reasoning and cache writes,
-  route stacks the read-free per-route totals. The mode survives polling
-  and view or range changes and resets to By type on reload.
+  type stacks each interval's input, output, reasoning and cache writes
+  in neutral grayscale shades, route stacks the read-free per-route
+  totals in the palette route colors. Hover, focus or tap shows the
+  interval time and read-free total in both modes: a grayscale counter
+  detail by type, a route mix of exact totals and shares by route. The
+  mode survives polling and view or range changes and resets to By type
+  on reload.
 - **Basalt (optional)** — the inference server's own state, rates, queued
   requests and recent finished requests, fetched from a configured host;
   an empty `basalt_host` disables it. The metrics wrapper `run_basalt.py`

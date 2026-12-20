@@ -116,9 +116,9 @@ there is no reads-inclusive view in the UI. To reproduce the dashboard:
 | Route volume | `routes[k].total - routes[k].read` for each route `k` |
 | Tokens excluding reads | Sum of route volumes, including cache writes |
 | Local token share | Local-route volume divided by the sum of all route volumes, both excluding reads |
-| Token activity, By route | Stack `bar[k] - bar.reads[k]` per route in the route colors; the peak is the largest read-free interval sum |
-| Token activity, By type | Stack each interval's `detail` counters — `input`, `output`, `reasoning` and `write` — in two shades of each palette color, input and reasoning in Astra hues and output and write in Local hues; the counters never include reads |
-| Interval detail, both modes | Read-free per-route totals plus the interval's `detail` counters as reported: `input`, `output`, `reasoning` and `write` summed across routes, never including reads |
+| Token activity, By route | Stack `bar[k] - bar.reads[k]` per plotted route in the palette route colors; the detail is a route mix bar of each route's exact read-free total and its share of the interval total; the peak is the largest read-free interval sum |
+| Token activity, By type | Stack each interval's `detail` counters — `input`, `output`, `reasoning` and `write` — in neutral grayscale shades that never follow the palette; the counters never include reads |
+| Interval detail, both modes | The interval time and the read-free total, then the mode's mix: grayscale `detail` counters with no route totals by type, or exact read-free per-route totals with shares of the interval and no token type counts by route; reads never appear |
 | Live generation by route | `generationDetail[k].output` and `generationDetail[k].reasoning`; the meter total sums both over all routes |
 | Active now | Use `active.withoutReads` and display `tokens - read` per row; only `tokens` is inclusive — the row's `input`, `output`, `reasoning` and `write` sum to `tokens - read` |
 | Efforts | Display `tokens - read` per agent row as a route-shaded segmented mix; `generated` and timeline are unaffected; the selected period is ignored. Per-agent `input`, `output`, `reasoning` and `write` exist only on newly recorded agents; they sum to `tokens - read`, and only `tokens` is inclusive |
@@ -148,12 +148,14 @@ against inclusive traffic and the single Token activity chart. Its
 **By type** (default) and **By route** buttons are page state that
 survives polling and view or range changes, resets to By type on every
 load and never triggers a request. By type stacks each interval's
-read-free `detail` counters in two shades of each selected palette color —
-input and reasoning in Astra hues, output and cache writes in Local hues,
-never implying route attribution — and By route stacks the read-free
-per-route totals in the route colors. Both modes share the intervals, the
-peak scaling and the hover, focus and tap interval detail: read-free
-route totals plus the `detail` mix. None of it changes a snapshot field,
+`detail` counters in neutral grayscale shades that never follow the
+palette — no segment implies route attribution — and By route stacks the
+read-free per-route totals in the palette route colors. Both modes share
+the intervals, the peak scaling and the hover, focus and tap detail: the
+interval time plus the read-free total. Only the mix differs — By type
+reports the grayscale `detail` counters and no route totals, while By
+route reports a route mix bar of exact read-free totals and shares of the
+interval and no token type counts. None of it changes a snapshot field,
 a total, a share or a ranking; actual session and agent rows are always
 shown, and the API stays inclusive.
 
@@ -318,12 +320,16 @@ The optional browser test uses synthetic data. For a manual smoke test with live
    exclude reads, while the cache read summary shows per-route reads and
    a share ring against inclusive traffic. Below them, the single Token
    activity chart starts on **By type** and stacks each interval's
-   input, output, reasoning and cache-write counts on the selected
-   range's intervals; switch to **By route** and the bars restack the
-   read-free per-route totals in the route colors while the intervals
-   and peak stay the same. Hover, focus or tap a bar in either mode for
-   the same detail — read-free per-route totals plus the interval-wide
-   input, output, reasoning and cache-write mix. Change the range or
+   input, output, reasoning and cache-write counts in neutral grayscale
+   on the selected range's intervals; switch to **By route** and the
+   bars restack the read-free per-route totals in the palette route
+   colors while the intervals and peak stay the same. Hover, focus or
+   tap a bar in either mode for the interval time and the read-free
+   total plus the mode's detail — grayscale input, output, reasoning and
+   cache-write totals with no route split by type, or a route mix bar
+   with the exact read-free totals and shares of Local, Astra and Other
+   when plotted and no token type counts, by route. Changing the palette
+   leaves the grayscale type shades unchanged. Change the range or
    switch views and back and the mode persists; reload the page and it
    is back on By type.
    On Overview, the active bars follow the reads-excluded ranking. With
