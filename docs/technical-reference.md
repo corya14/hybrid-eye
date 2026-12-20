@@ -116,9 +116,9 @@ there is no reads-inclusive view in the UI. To reproduce the dashboard:
 | Route volume | `routes[k].total - routes[k].read` for each route `k` |
 | Tokens excluding reads | Sum of route volumes, including cache writes |
 | Local token share | Local-route volume divided by the sum of all route volumes, both excluding reads |
-| Token activity | `bar[k] - bar.reads[k]` per segment; peak is the largest adjusted bar sum |
-| Token activity by type | Stack each interval's `detail` counters — `input`, `output`, `reasoning` and `write` — in combined-palette shades; peak is the largest combined interval sum; the counters never include reads |
-| Activity tooltip detail | The interval's `detail` counters as reported: `input`, `output`, `reasoning` and `write` summed across routes, never including reads |
+| Token activity, By route | Stack `bar[k] - bar.reads[k]` per route in the route colors; the peak is the largest read-free interval sum |
+| Token activity, By type | Stack each interval's `detail` counters — `input`, `output`, `reasoning` and `write` — in two shades of each palette color, input and reasoning in Astra hues and output and write in Local hues; the counters never include reads |
+| Interval detail, both modes | Read-free per-route totals plus the interval's `detail` counters as reported: `input`, `output`, `reasoning` and `write` summed across routes, never including reads |
 | Live generation by route | `generationDetail[k].output` and `generationDetail[k].reasoning`; the meter total sums both over all routes |
 | Active now | Use `active.withoutReads` and display `tokens - read` per row; only `tokens` is inclusive — the row's `input`, `output`, `reasoning` and `write` sum to `tokens - read` |
 | Efforts | Display `tokens - read` per agent row as a route-shaded segmented mix; `generated` and timeline are unaffected; the selected period is ignored. Per-agent `input`, `output`, `reasoning` and `write` exist only on newly recorded agents; they sum to `tokens - read`, and only `tokens` is inclusive |
@@ -134,19 +134,28 @@ together. `active.count` can exceed the rows shown. If `active` is
 unaffected by the read exclusion.
 
 The presentation layer is client-side rendering only. On Overview: the
-local token share ring, the segmented token mix bars with color-keyed exact
-counts, the Active now **Show details** / **Hide details** toggle (page
-state that starts hidden on every load, not a stored preference) and the
-omission of an empty **Other** route from Model split, Token breakdown,
-Token activity, Live generation and effort route splits. The expanded
-Efforts agent rows reuse the same segmented mix component, shaded with the
-agent's route color, with the excluded cache read labeled separately. On
-Token breakdown: the cache read share ring against inclusive traffic and
-the Token activity by type chart, which stacks each interval's read-free
-`detail` counters in combined-palette shades and reuses Overview's
-intervals, peak scaling and hover, focus and tap behavior. None of it
-changes a snapshot field, a total, a share or a ranking; actual session
-and agent rows are always shown, and the API stays inclusive.
+local token share ring, the segmented token mix bars with color-keyed
+exact counts (the combined summary keeps blended Astra/Local shades), the
+Active now **Show details** / **Hide details** toggle (page state that
+starts hidden on every load, not a stored preference) and the omission of
+an empty **Other** route from Model split, Token breakdown, Live
+generation, the Token activity chart and effort route splits. Overview
+carries no chart; Live generation and Model split take the full bottom
+row. The expanded Efforts agent rows reuse the same segmented mix
+component, shaded with the agent's route color, with the excluded cache
+read labeled separately. On Token breakdown: the cache read share ring
+against inclusive traffic and the single Token activity chart. Its
+**By type** (default) and **By route** buttons are page state that
+survives polling and view or range changes, resets to By type on every
+load and never triggers a request. By type stacks each interval's
+read-free `detail` counters in two shades of each selected palette color —
+input and reasoning in Astra hues, output and cache writes in Local hues,
+never implying route attribution — and By route stacks the read-free
+per-route totals in the route colors. Both modes share the intervals, the
+peak scaling and the hover, focus and tap interval detail: read-free
+route totals plus the `detail` mix. None of it changes a snapshot field,
+a total, a share or a ranking; actual session and agent rows are always
+shown, and the API stays inclusive.
 
 ## Configuration
 
@@ -294,24 +303,29 @@ server code, [stop and restart the server](operations.md#automatic-startup);
 The optional browser test uses synthetic data. For a manual smoke test with live data:
 
 1. Open a fresh page. Verify Overview shows no title row at all — no
-   view title, range text or note — and starts with the **Tokens
-   excluding reads** total and the local share ring. Active now
-   starts collapsed: **Show details** reveals every session's token mix
-   and **Hide details** hides it again.
-2. Open Settings, select each range button and inspect a bar. The
-   selected button shows pressed in the panel — Overview has no range
-   text to update. The historical interval changes; live generation
-   remains a rolling minute. The bar tooltip lists the interval-wide
-   input, output, reasoning and cache-write totals, and the live card
+   view title, range text or note — no activity chart — and starts with
+   the **Tokens excluding reads** total and the local share ring, with
+   Live generation and Model split side by side across the full width.
+   Active now starts collapsed: **Show details** reveals every session's
+   token mix and **Hide details** hides it again.
+2. Open Settings, select each range button. The selected button shows
+   pressed in the panel — Overview has no range text to update. The live
+   generation card stays a rolling minute regardless of the window and
    shows output and reasoning per route.
 3. With nonzero reads, open the **Token breakdown** tab. Its title row
    keeps the view title, the range text and the fixed **Usage excludes
    cache reads** note. The counter table has no read row and its totals
    exclude reads, while the cache read summary shows per-route reads and
-   a share ring against inclusive traffic. Below them, the Token activity
-   by type chart stacks each interval's input, output, reasoning and
-   cache-write counts on the selected range's intervals; hover, focus or
-   tap a bar to inspect it.
+   a share ring against inclusive traffic. Below them, the single Token
+   activity chart starts on **By type** and stacks each interval's
+   input, output, reasoning and cache-write counts on the selected
+   range's intervals; switch to **By route** and the bars restack the
+   read-free per-route totals in the route colors while the intervals
+   and peak stay the same. Hover, focus or tap a bar in either mode for
+   the same detail — read-free per-route totals plus the interval-wide
+   input, output, reasoning and cache-write mix. Change the range or
+   switch views and back and the mode persists; reload the page and it
+   is back on By type.
    On Overview, the active bars follow the reads-excluded ranking. With
    **Other** empty, the route-level views leave it out while actual
    session and agent rows still appear.

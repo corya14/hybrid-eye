@@ -82,7 +82,7 @@ article{min-width:0;background:var(--card);border:1px solid var(--line);border-r
 .summary>small{padding-top:5px;border-top:1px solid var(--line);font-size:12px}
 #session-detail{font-size:12px;background:var(--control);border:1px solid var(--line);padding:5px 10px}
 .mix{display:grid;container-type:inline-size;gap:5px;margin-top:6px;text-transform:none;font-variant-numeric:tabular-nums}
-.mix,.by-type,.reads{
+.mix,.reads{
  --base:color-mix(in oklab,var(--astra),var(--local));
  --input:var(--base);
  --output:color-mix(in oklab,var(--base) 68%,var(--card));
@@ -118,13 +118,24 @@ b,td,.num,#tip{font-variant-numeric:tabular-nums}
 #status.live{color:var(--live)}#status.other{color:var(--warning)}
 .keys{justify-content:flex-start;flex-wrap:wrap}
 i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;background:currentColor}
-.activity{grid-template-columns:1.55fr 1fr 1fr}
-.activity .item{padding:7px 0;font-size:13px}
+.activity{grid-template-columns:1fr 1.3fr}
+.activity .item{padding:10px 0;font-size:14px}
+.activity .mix{margin-top:9px;gap:7px}
+.activity .mix-rail{height:9px}
+.activity .item b{font-size:15px}
+.activity .speed{font-size:36px}
 .activity .item:last-child{padding-bottom:0}
 .activity .row{flex-wrap:wrap;gap:5px 10px}
-.activity .strip{height:10px;margin:8px 0}
+.activity .strip{height:14px;margin:12px 0}
 .activity .reuse{padding:3px 6px}
 .chart{display:flex;flex-direction:column}
+.chart,.chart .mix{
+ --input:color-mix(in oklab,var(--astra) 85%,var(--ink));
+ --output:color-mix(in oklab,var(--local) 85%,var(--ink));
+ --reasoning:color-mix(in oklab,var(--astra) 62%,var(--card));
+ --write:color-mix(in oklab,var(--local) 62%,var(--card))}
+.chart h2{margin-right:auto}
+.chart nav button{padding:5px 10px}
 .chart .row,.effort .row{flex-wrap:wrap;gap:5px 10px}
 .breakdown{gap:12px;margin-top:10px}
 .breakdown article{padding:16px;border-radius:13px}
@@ -134,12 +145,11 @@ i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;b
 .reads .speed{font-size:23px}
 .reads .item{padding:9px 0}
 .by-type .bar span{background:var(--tone)}
-.by-type .plot{gap:1%}
-.plot{display:flex;flex:auto;align-items:end;height:116px;gap:2%;background:repeating-linear-gradient(to top,var(--line) 0 1px,transparent 1px 25%);margin:12px 0 5px}
+.plot{display:flex;flex:auto;align-items:end;height:116px;gap:1%;background:repeating-linear-gradient(to top,var(--line) 0 1px,transparent 1px 25%);margin:12px 0 5px}
 .speed{font-size:32px;letter-spacing:-1px}
 .gauge{height:16px;background:var(--line);mask:repeating-linear-gradient(90deg,black 0 3%,transparent 3% 4%);margin:6px 0 2px}
 .gauge div{height:100%;background:linear-gradient(90deg,var(--local),var(--astra))}
-@media(max-width:960px){.activity{grid-template-columns:1fr 1fr}.activity article:first-child{grid-column:1/-1}}
+@media(max-width:960px){.activity{grid-template-columns:1fr 1fr}}
 @media(max-width:650px){.activity{grid-template-columns:1fr}}
 .bar{flex:1;display:flex;height:100%;flex-direction:column-reverse;justify-content:flex-start;min-width:0;padding:0;border-radius:0}
 .bar:hover,.bar:focus{background:var(--control)}
@@ -318,7 +328,7 @@ function agentBars(active){
  if(!active.count)return '<p>No active sessions. Agent bars appear here when work starts.</p>'
  return rows+`<small>Lifetime tokens relative to the largest active session${active.count>next.size?` · showing ${next.size} of ${active.count}`:''}</small>`
 }
-let period='hour',timer,request,last,high=0,view='overview'
+let period='hour',timer,request,last,high=0,view='overview',activityMode='type'
 const refresh=$('#refresh')
 try{
  const saved=localStorage.getItem('hybrideye.refresh')??localStorage.getItem('relay.refresh')
@@ -396,9 +406,10 @@ function render(d){
  else if(view==='breakdown')renderBreakdown(d)
  else renderEfforts(d)
 }
-function renderActivity(intervals,focused){
+function renderActivity(intervals,focused,focusedMode){
  const chart=$('.chart')
- const byType=chart.classList.contains('by-type')
+ const byType=activityMode==='type'
+ chart.classList.toggle('by-type',byType)
  const axis=t=>new Date(t).toLocaleString([],period==='week'?{month:'short',day:'numeric',timeZone:'UTC'}:{hour:'2-digit',minute:'2-digit'})
  const bars=intervals.map(b=>({...b,...Object.fromEntries(routes.map(k=>[k,adjusted(b[k],b.reads[k])]))}))
  const plotted=visibleRoutes(bars.some(b=>b.other>0))
@@ -412,7 +423,11 @@ function renderActivity(intervals,focused){
   return `<button class="bar" data-index="${i}" aria-label="${axis(b.start)}: ${description}">
    ${keys.map(k=>`<span class="${k}" style="--tone:var(--${k});height:${100*values[k]/peak}%"></span>`).join('')}</button>`
  }
- chart.innerHTML=`<div class="row"><h2>Token activity${byType?' by type':''}</h2><small>${{hour:'5-minute',day:'Hourly',week:'Daily · UTC'}[period]} intervals</small></div>
+ chart.innerHTML=`<div class="row"><h2>Token activity</h2><small>${{hour:'5-minute',day:'Hourly',week:'Daily · UTC'}[period]} intervals</small>
+ <nav aria-label="Group token activity">
+ <button data-mode="type" aria-pressed="${byType}">By type</button>
+ <button data-mode="route" aria-pressed="${!byType}">By route</button>
+ </nav></div>
  <div class="plot">${bars.map(bar).join('')}</div>
  <div class="row"><small>${axis(bars[0].start)}</small><small>Peak ${fmt(maximum)}</small><small>${axis(bars.at(-1).end)}</small></div>
  <div id="tip"></div>`
@@ -421,13 +436,18 @@ function renderActivity(intervals,focused){
    <div class="keys">${plotted.map(k=>`${label(k)} <b>${fmt(b[k])}</b>`).join('')}</div></div>
    ${tokenMix(b.detail)}`
  }
+ chart.querySelectorAll('button[data-mode]').forEach(button=>button.onclick=()=>{
+  if(activityMode===button.dataset.mode)return
+  activityMode=button.dataset.mode
+  renderActivity(intervals,undefined,activityMode)
+ })
  chart.querySelectorAll('.bar').forEach(el=>el.onfocus=el.onmouseenter=el.onclick=()=>show(bars[el.dataset.index]))
+ if(focusedMode)chart.querySelector(`button[data-mode="${focusedMode}"]`).focus({preventScroll:true})
  if(focused!==undefined)$(`.bar[data-index="${focused}"]`)?.focus({preventScroll:true})
  const selectedBar=$('.bar:focus')||$('.bar:hover')
  show(bars[selectedBar?.dataset.index]||bars.at(-1))
 }
 function renderOverview(d){
- const focused=document.activeElement.closest('.bar')?.dataset.index
  const toggleFocused=document.activeElement.id==='session-detail'
  const {volume,total,selected}=metrics(d)
  const models=visibleRoutes(d.routes.other.total>0)
@@ -446,7 +466,7 @@ function renderOverview(d){
  ${tokenMix(Object.fromEntries(Object.keys(counterLabels).map(k=>[k,total(k)])))}
  <small>${fmt(total('steps'))} steps · ${d.sessions} sessions · ${d.prompts} prompts · ${d.subagents} subagents in range</small>
  </article></section>
- <section class="activity"><article class="chart"></article>
+ <section class="activity">
  <article><div class="row"><h2>Live generation</h2><small>Last 60s</small></div>
  <b class="speed">${fmt(speed)}</b> <small>tokens/min</small>
  <div class="gauge" aria-hidden="true"><div style="width:${high?100*speed/high:0}%"></div></div>
@@ -459,10 +479,10 @@ function renderOverview(d){
   toggle.onclick=()=>{sessionDetail=!sessionDetail;renderOverview(d)}
   if(toggleFocused)toggle.focus({preventScroll:true})
  }
- renderActivity(d.bars,focused)
 }
 function renderBreakdown(d){
  const focused=document.activeElement.closest('.bar')?.dataset.index
+ const focusedMode=document.activeElement.closest('.chart button[data-mode]')?.dataset.mode
  const {r,all,reads,selected,volume,total}=metrics(d)
  const models=visibleRoutes(r.other.total>0)
  const fields={input:'Input',output:'Output',reasoning:'Reasoning',write:'Cache write',total:'Total'}
@@ -474,8 +494,8 @@ function renderBreakdown(d){
  <div><b class="speed">${fmt(reads)}</b><small>Reused tokens · share of all traffic</small></div></div>
  ${models.map(id=>`<div class="row item">${label(id)}<b>${fmt(r[id].read)}</b></div>`).join('')}
  <small>Excluded from usage totals. Cache writes always count.</small></article>
- <article class="chart by-type"></article></section>`
- renderActivity(d.bars,focused)
+ <article class="chart"></article></section>`
+ renderActivity(d.bars,focused,focusedMode)
 }
 function renderEfforts(d){
  const list=$('#effort-list')

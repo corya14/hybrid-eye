@@ -63,9 +63,10 @@ and never copy another machine's config or history over your own.
 
 - **Overview** — a summary across all routes, a local token share ring,
   per-session Active now bars with a Show details / Hide details toggle
-  for the token mixes, a token activity chart, the live generation meter
-  (last 60 seconds of output and reasoning, shown per route) and the model
-  split by route; route-level views hide an empty Other route.
+  for the token mixes, the live generation meter (last 60 seconds of
+  output and reasoning, shown per route) and the model split by route —
+  no chart, so the two side-by-side panels take the full width;
+  route-level views hide an empty Other route.
 - **Efforts** — observed runs grouped from session activity; a run completes
   after an idle gap (20 seconds by default). Expanded cards break each agent
   into input, output, reasoning and cache writes as a route-shaded segmented
@@ -73,9 +74,11 @@ and never copy another machine's config or history over your own.
   older history omit counters they never recorded. Server-side sampling
   continues with the browser closed.
 - **Token breakdown** — counter table excluding cache reads, a cache read
-  share ring measured against all inclusive traffic, and a Token activity by
-  type chart stacking each interval's input, output, reasoning and cache
-  writes.
+  share ring measured against all inclusive traffic and the single Token
+  activity chart with **By type** (default) and **By route** buttons:
+  type stacks each interval's input, output, reasoning and cache writes,
+  route stacks the read-free per-route totals. The mode survives polling
+  and view or range changes and resets to By type on reload.
 - **Basalt (optional)** — the inference server's own state, rates, queued
   requests and recent finished requests, fetched from a configured host;
   an empty `basalt_host` disables it. The metrics wrapper `run_basalt.py`
@@ -108,7 +111,7 @@ Token counts are not subscription costs; no dollar amount is ever inferred.
 
 | Guide | Use it to |
 | --- | --- |
-| [Dashboard guide](docs/dashboard.md) | Interpret the tabs, token counts, cache share, charts and Basalt state |
+| [Dashboard guide](docs/dashboard.md) | Interpret the tabs, token counts, cache share, the activity chart and Basalt state |
 | [Operations](docs/operations.md) | Start, configure, attach batch reports, tune polling and troubleshoot |
 | [Technical reference](docs/technical-reference.md) | Trace endpoints, data flow, caching, privacy boundaries and tests |
 | [AGENTS.md](AGENTS.md) | Conventions for agents working on this repository |

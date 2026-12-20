@@ -53,10 +53,9 @@ try {
   check(!$('main .other')&&$('.ring').textContent==='100.0%','empty route or share')
   check($('.summary .speed').textContent==='100'&&$('.summary .reuse').textContent.includes('900'),'usage')
   check($('.summary .mix-rail span').style.width==='60%'&&count('.summary .mix-key')===4,'mix')
-  check(count('.activity article:nth-child(2) .mix-key')===2,'generation')
-  $('.bar').click()
-  check($('.bar .local').offsetHeight>0,'bar height')
-  check(count('#tip .mix-key')===4&&!$('#tip .reuse'),'interval')
+  check(!$('.chart')&&count('.activity article')===2,'compact Overview')
+  check(count('.activity article:first-child .mix-key')===2,'generation')
+  if(innerWidth===1280)check($('.activity article').offsetWidth>400,'wider generation panel')
   check(!$('.agent .mix'),'collapsed')
   $('#session-detail').focus()
   $('#session-detail').click()
@@ -73,7 +72,7 @@ try {
    check(tones('.activity article:last-child .mix[data-route=astra]')[0]===
          getComputedStyle($('.strip .astra')).color,'astra palette')
    check(local[1]===getComputedStyle($('.agent .mix-key:nth-child(2)'),'::before').backgroundColor,'matching key')
-   check(combined.join()===tones('#tip').join()&&combined[0]!==local[0],'combined palette')
+   check(combined[0]!==local[0],'combined palette')
    seen.add(combined[0])
   }
   check(seen.size===palette.options.length,'live palette switch')
@@ -83,10 +82,27 @@ try {
   check(count('.by-type .bar')===n&&count('.bar:first-child span')===4,'type intervals')
   check($('.bar .input').style.height==='60%'&&$('.bar .write').style.height==='5%','type heights')
   check($('.reads .ring').textContent==='90.0%'&&!$('.bar .read'),'inclusive cache share')
-  check(getComputedStyle($('.bar .output')).backgroundColor===tones('#tip')[1],'type colors')
+  const chartColors=new Set()
+  for(const option of palette.options){
+   appearance.palette=option.value
+   const colors=Array.from(document.querySelectorAll('.bar:first-child span'),s=>getComputedStyle(s).backgroundColor)
+   check(new Set(colors).size===4&&colors.join()===tones('#tip').join(),'type colors')
+   chartColors.add(colors.join())
+  }
+  check(chartColors.size===palette.options.length,'chart follows palette')
   $('.bar').focus()
   renderBreakdown(d)
   check(document.activeElement===$('.bar')&&$('#tip .mix-key b').textContent==='60','breakdown refresh')
+  $('.chart button[data-mode=route]').click()
+  renderBreakdown(d)
+  check(document.activeElement===$('.chart button[data-mode=route][aria-pressed=true]'),'mode and focus survive refresh')
+  check(count('.bar')===n&&$('.bar .local').offsetHeight>0&&!$('.bar .other'),'route chart')
+  $('.bar').click()
+  check(count('#tip .mix-key')===4&&!$('#tip .reuse'),'interval')
+  renderOverview(d)
+  renderBreakdown(d)
+  check($('.bar .local'),'retain mode across tabs')
+  $('.chart button[data-mode=type]').click()
   check(document.documentElement.scrollWidth<=innerWidth,'breakdown overflow')
  }
  renderBreakdown(d)
@@ -108,11 +124,15 @@ try {
  renderBreakdown(d)
  check(count('th')===5&&$('.reads .other'),'reads only')
  renderOverview(d)
- check($('.strip .other')&&!$('#tip .other')&&!$('.activity article:nth-child(2) .other'),'independent windows')
+ check($('.strip .other')&&!$('.activity article:first-child .other'),'independent windows')
+ renderBreakdown(d)
+ check(!$('#tip .other'),'no read-only route in interval')
  d.bars[0]={...interval,other:100}
  d.generated.other=35
  renderOverview(d)
- check($('#tip .other')&&$('.activity article:nth-child(2) .other'),'nonempty route')
+ check($('.activity article:first-child .other'),'nonempty generation route')
+ renderBreakdown(d)
+ check($('#tip .other'),'nonempty interval route')
  d.active=null
  d.routes={astra:empty,local:empty,other:empty}
  d.bars=[{...interval,local:0,reads:{local:0,astra:0,other:0},detail:{input:0,output:0,reasoning:0,write:0}}]

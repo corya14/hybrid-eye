@@ -45,7 +45,8 @@ bursts as steps finish.
 
 The page has four tabs: **Overview**, **Efforts**, **Token breakdown** and
 **Basalt**. Overview uses a compact layout with tighter spacing between
-its panels.
+its panels and no chart: the bottom row gives the Live generation and
+Model split panels the full width.
 
 | Tab | Display | What it answers | Scope |
 | --- | --- | --- | --- |
@@ -53,24 +54,26 @@ its panels.
 | Overview | Local token share ring and count | What fraction of recorded traffic went through local providers? | Selected window; numerator and denominator both exclude reads |
 | Overview | Steps, sessions, prompts and subagents | How much work occurred in the window? | Counts, independent of token counters |
 | Overview | Active now | Which sessions are running, on which route and how much have they used? | Current count and up to 12 per-session bars of lifetime tokens, ranked without reads; Show details / Hide details toggles every session's token mix, hidden on first load |
-| Overview | Token activity | When did token volume spike? | Stacked bars excluding reads; tooltips add interval-wide input, output, reasoning and cache-write totals across all routes |
 | Overview | Live generation | How much did the models generate recently? | Last minute, independent of the window; output and reasoning listed per route |
 | Overview | Model split | Which route accounted for the traffic? | Selected window, reads excluded |
 | Overview | Basalt summary | What is the Basalt server doing right now? | Compact live summary; independent of the window |
 | Efforts | Effort cards | Which runs happened, how long did they take and which agents worked? | Observed runs, newest first; independent of the window; expanded agents render a route-shaded segmented mix of input, output, reasoning and cache writes — reads stay excluded |
 | Token breakdown | Token breakdown | Which counters explain the volume? | Selected window; reads excluded |
 | Token breakdown | Cache read summary | How much input was reused by each route? | Read counts and a share ring against all inclusive traffic in the window |
-| Token breakdown | Token activity by type | When did each token type spike? | Stacked interval bars of input, output, reasoning and cache writes; same intervals, peak and hover, focus or tap behavior as Overview; reads excluded |
+| Token breakdown | Token activity | When did volume spike — by type or by route? | One chart: **By type** (default) stacks each interval's input, output, reasoning and cache writes; **By route** stacks the read-free per-route totals; both share intervals, peak scale and the hover, focus or tap detail; reads excluded |
 | Basalt | Server state and rates | What is the Basalt server doing now? | Live snapshot; no time window |
 | Basalt | Finished requests | How did the most recent requests perform? | Up to 12 newest finished requests; no time window |
 
-The breakdown table, the cache read summary and the Token activity by type
+The breakdown table, the cache read summary and the single Token activity
 chart live together in the Token breakdown tab; the cache summary always
-uses inclusive traffic as its denominator. The by-type chart stacks each
-interval's input, output, reasoning and cache-write counts from the same
-cached interval buckets — same intervals, peak label and hover, focus or
-tap breakdown as Overview's Token activity, but by token type instead of
-route, in shades of the combined Astra/Local blend.
+uses inclusive traffic as its denominator. **By type** (default) and
+**By route** buttons switch what the stacks show — each interval's
+input, output, reasoning and cache-write counts, or the read-free
+per-route totals — from the same cached interval buckets. Both modes
+share the intervals, the peak label and the hover, focus or tap detail:
+read-free tokens per route plus the interval-wide input, output,
+reasoning and cache-write mix. The mode is page state: polling, view
+switches and range changes keep it, and every reload returns to By type.
 Overview omits its entire title row — no view title, range text or
 note — with no replacement. On Efforts and Token breakdown, a note
 reads **Usage excludes cache reads**; there is no checkbox.
@@ -95,8 +98,8 @@ is counted: reads are always excluded and writes always included.
 | 24 hours | Previous 24 hours | 1 hour |
 | 7 days | Previous 168 hours | 1 day, aligned to UTC |
 
-Both Overview's Token activity and Token breakdown's Token activity by type
-use these intervals.
+The Token activity chart uses these intervals in both By type and By route
+modes.
 
 Active now lists one bar per active session — its agent, current model route
 and lifetime token count. A **Show details** button, which becomes **Hide
@@ -109,16 +112,21 @@ stays excluded and is labeled separately where reported, and the live
 generation meter's mix covers output and reasoning only. Mix colors follow
 the **Route colors** selection: per-route bars and keys use shades of the
 chosen route color — the Efforts agent rows take their agent's route color —
-while the combined Overview summary, the token activity detail and the
-Token activity by type chart use shades of a blend of the Astra and Local
-colors, not weighted by traffic. Exact counts remain unchanged. Bars
-compare usage against the largest active session, not task progress.
+while the combined Overview summary keeps shades of a blend of the Astra
+and Local colors, not weighted by traffic. The chart's By type stacks and
+its shared interval-detail mix instead use two shades of each selected
+palette color: input and reasoning in shades of the Astra color, output
+and cache writes in shades of the Local color. These type colors do not
+imply route attribution — an input segment in the Astra shade says nothing
+about which route recorded it. By route stacks use the route colors.
+Exact counts remain unchanged. Bars compare usage against the largest
+active session, not task progress.
 Repeated agent names on the same route are numbered by rank, not permanent ID.
 Bars appear and disappear on active-session refreshes; very short runs may
 finish between checks.
 
 - The time buttons select a rolling window across all OpenCode projects.
-  Hover, focus or tap a chart bar for its breakdown:
+  Hover, focus or tap a chart bar — in either mode — for its breakdown:
   reads-excluded tokens per route plus interval-wide input, output,
   reasoning and cache-write totals across all routes. The first and
   last intervals can be partial. Daily boundaries use UTC; shorter labels
@@ -126,12 +134,13 @@ finish between checks.
   minutes.
 - Totals always add input, output, reasoning and cache writes, and always
   exclude cache reads. That applies to totals, local token share, model
-  split, both activity charts and their tooltips, breakdown, active
-  session rankings, expanded effort agent counters and effort token
-  counts; there is no toggle. The expanded counter details — chart
-  tooltips and effort agent rows — report input, output, reasoning and
-  cache writes; they never include reads, and an effort agent's read
-  count, where reported, appears separately labeled as excluded. The
+  split, the Token activity chart in both modes and its shared interval
+  detail, breakdown, active session rankings, expanded effort agent
+  counters and effort token counts; there is no toggle. The expanded
+  counter details — the chart's interval detail and effort agent rows —
+  report input, output, reasoning and cache writes; they never include
+  reads, and an effort agent's read count, where reported, appears
+  separately labeled as excluded. The
   **Cache read summary** in Token breakdown reports reads separately as a
   share ring and always uses **all (inclusive) tokens** as its
   denominator. The **Cache read** row never appears in the counter table.
