@@ -64,8 +64,15 @@ try {
   const tones=selector=>Array.from($(selector).querySelectorAll('.mix-rail span'),
                                    el=>getComputedStyle(el).backgroundColor)
   const seen=new Set()
+  const astraColors={
+   Purple:['#b398ff','#6840bc'],Fire:['#ff8764','#b52d10'],Gold:['#ffd05c','#855b00'],
+   Orange:['#ffab5e','#a63f00'],Rose:['#ff91bb','#ad205d']
+  }
   for(const option of palette.options){
    appearance.palette=option.value
+   const primary=option.text.split(' & ')[0]
+   const expected=astraColors[primary][appearance.mode==='light'?1:0]
+   check(getComputedStyle(document.documentElement).getPropertyValue('--astra').trim()===expected,'Astra first: '+primary)
    const local=tones('.agent'), combined=tones('.summary')
    check(new Set(local).size===4&&new Set(combined).size===4,'distinct token shades')
    check(local[0]===getComputedStyle($('.agent .local')).color,'local palette')

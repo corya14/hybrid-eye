@@ -20,7 +20,7 @@ outside. The panel holds the two appearance controls, the refresh
 interval and the **Time range** buttons. The **dark** toggle is pressed
 for dark mode — the default — and off for light. The **Route colors**
 selector picks the Astra and local route colors, named Astra first:
-Purple & Green (default), Fire & Ice, Silver & Gold, Blue & Orange or
+Purple & Green (default), Fire & Ice, Gold & Silver, Orange & Blue or
 Rose & Teal. Both apply instantly across all tabs without a new
 request, and neither changes the refresh interval, time window or data.
 Like the refresh choice, they are remembered in browser local storage
