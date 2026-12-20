@@ -49,7 +49,10 @@ button:hover{color:var(--ink)}
 select{background:var(--control);border:1px solid var(--line);border-radius:7px;padding:6px;color:inherit;cursor:pointer}
 .toolbar{flex-wrap:wrap;margin-top:9px;justify-content:flex-start}
 #scope{font-size:12px;color:var(--muted)}
-#range{margin-left:auto}
+#range{margin-top:14px;border-top:1px solid var(--line);padding-top:12px;font-size:13px}
+#range nav{margin-top:7px}
+#range button{flex:1;padding-inline:4px}
+#current-range{font-size:13px;color:var(--ink)}
 #settings-button,.palette,#dark{display:flex;align-items:center;gap:8px}
 #settings-button{border:1px solid var(--line);padding:8px 10px;color:var(--ink)}
 #settings-button:hover,header:has(:popover-open) #settings-button{background:var(--selected)}
@@ -193,7 +196,6 @@ td+td,th+th{padding-left:8px}
  #settings-button span{display:none}
  #status{font-size:11px}
  #views button{padding:7px 5px;font-size:12px}
- #range{margin-left:0;width:100%}#range button{flex:1}
  .toolbar{gap:6px 12px}
 }
 </style>
@@ -217,9 +219,10 @@ td+td,th+th{padding-left:8px}
 </select></label>
 </div>
 <label class="row">Refresh every <select id="refresh"><option value="1">1 second</option><option value="2">2 seconds</option><option value="5">5 seconds</option><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option></select></label>
+<div id="range">Time range
+<nav aria-label="Rolling time range"><button id="hour">1 hour</button><button id="day">24 hours</button><button id="week">7 days</button></nav></div>
 </div></header>
-<div class="row toolbar"><h1 id="view-title">Token usage</h1><span id="scope">Usage excludes cache reads</span>
-<nav id="range" aria-label="Rolling time range"><button id="hour">1 hour</button><button id="day">24 hours</button><button id="week">7 days</button></nav></div>
+<div class="row toolbar"><h1 id="view-title">Token usage</h1><span id="current-range">Last hour</span><span id="scope">Usage excludes cache reads</span></div>
 <section id="engine" aria-label="Basalt server">
 <article class="row" id="rates">Connecting to Basalt…</article>
 <article id="requests" hidden style="margin-top:16px">
@@ -553,7 +556,7 @@ function setView(v){
  document.querySelectorAll('#views button').forEach(el=>el.setAttribute('aria-pressed',el.id===v))
  $('#view-title').textContent=titles[v]
  const detail=v==='basalt'
- $('#range').hidden=v==='efforts'||detail
+ $('#current-range').hidden=$('#range').hidden=v==='efforts'||detail
  $('#scope').textContent=detail?'All Basalt traffic, including direct calls · Separate from OpenCode usage':'Usage excludes cache reads'
  $('main').hidden=$('#status').hidden=detail
  $('#engine').hidden=!detail&&v!=='overview'
@@ -570,7 +573,13 @@ function setView(v){
  if(previous==='basalt')load()
 }
 document.querySelectorAll('#views button').forEach(el=>el.onclick=()=>setView(el.id))
-document.querySelectorAll('#range button').forEach(el=>el.onclick=()=>{period=el.id;last=null;$('main').textContent='Loading…';load()})
+document.querySelectorAll('#range button').forEach(el=>el.onclick=()=>{
+ period=el.id
+ $('#current-range').textContent=period==='hour'?'Last hour':'Last '+el.textContent
+ last=null
+ $('main').textContent='Loading…'
+ load()
+})
 load()
 loadEngine()
 </script>

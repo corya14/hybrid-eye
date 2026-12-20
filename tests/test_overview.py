@@ -17,12 +17,12 @@ try {
  const check=(ok,message)=>{if(!ok)throw Error(message)}
  const count=selector=>document.querySelectorAll(selector).length
  const settings=$('#settings'),button=$('#settings-button')
- check(!settings.matches(':popover-open')&&$('#range').offsetWidth,'initial toolbar')
+ check(!settings.matches(':popover-open')&&!$('#range').offsetWidth&&$('#current-range').textContent==='Last hour','initial toolbar')
  const top=$('main').getBoundingClientRect().top
  button.click()
  check(settings.matches(':popover-open')&&settings.scrollWidth<=settings.clientWidth,'settings width')
  check(settings.getBoundingClientRect().right<=innerWidth&&$('main').getBoundingClientRect().top===top,'floating panel')
- check(['dark','palette','refresh'].every(id=>settings.querySelector('#'+id).offsetWidth),'settings controls')
+ check(['dark','palette','refresh','range'].every(id=>settings.querySelector('#'+id).offsetWidth),'settings controls')
  button.click()
  check(!settings.matches(':popover-open'),'settings close')
  $('#status').textContent='● Live · 10:30:30 AM'
@@ -37,7 +37,12 @@ try {
           active:{count:1,withoutReads:[agent]},efforts:{available:true,items:[
             {number:1,start:100,end:200,status:'complete',agents:[agent]}]}}
  for(const [range,n] of Object.entries({hour:13,day:25,week:8})){
-  period=range
+  button.click()
+  const choice=$('#'+range)
+  choice.click()
+  check(period===range&&choice.getAttribute('aria-pressed')==='true','range selection')
+  button.click()
+  check($('#current-range').textContent==={hour:'Last hour',day:'Last 24 hours',week:'Last 7 days'}[range],'visible range')
   document.documentElement.dataset.mode=range==='day'?'light':'dark'
   d.bars=Array(n).fill(interval)
   renderOverview(d)
@@ -98,6 +103,11 @@ try {
  d.active={count:0,withoutReads:[]}
  renderOverview(d)
  check($('.agents').textContent.includes('No active'),'empty')
+ for(const tab of ['efforts','basalt','breakdown','overview']){
+  setView(tab)
+  const hidden=tab==='efforts'||tab==='basalt'
+  check($('#range').hidden===hidden&&$('#current-range').hidden===hidden,'range scope '+tab)
+ }
  parent.document.title+=' PASS-'+innerWidth
 } catch(error){parent.document.title+=' FAIL-'+innerWidth+': '+error.message}
 </script>

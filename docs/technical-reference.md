@@ -7,9 +7,12 @@
 `index.html` contains the UI, styles and JavaScript. `load()` requests the
 selected period and schedules the next fetch after the current one completes,
 accounting for elapsed time. Switching ranges aborts the previous browser
-request; work already underway on the server can still finish. Switching
-among usage views re-renders the last usage snapshot without another
-usage request. The Basalt tab is the exception to usage polling:
+request; work already underway on the server can still finish. The
+range buttons live in the Settings panel, are hidden for the Efforts
+and Basalt tabs and reset to `hour` on every page load; the selected
+range is shown as plain text beside the tab title. Switching among
+usage views re-renders the last usage snapshot without another usage
+request. The Basalt tab is the exception to usage polling:
 Overview and the Basalt tab both poll `/basalt` at the same refresh
 interval, independently of usage requests, and while that tab is shown
 the browser skips usage requests; leaving it resumes them.
@@ -244,9 +247,11 @@ or receives prompts, replies or logs. With the default empty host, the
 server sends no requests to Basalt. The browser stores its display
 preferences in local storage per origin — the refresh interval under
 `hybrideye.refresh`, the dark/light mode under `hybrideye.mode` (`dark`
-or `light`) and the route color palette under `hybrideye.palette` — never
-usage history. Appearance changes are client-side only: they restyle the
-current snapshot without a server request or config. The only
+or `light`) and the route color palette under `hybrideye.palette` —
+never usage history. The selected time window is deliberately not
+stored: every page load starts at 1 hour. Appearance changes are
+client-side only: they restyle the current snapshot without a server
+request or config. The only
 server-side state is the effort history
 `~/.local/state/HybridEye/efforts-<port>.json`: owner-only (directory
 0700, file 0600) and limited to numbers, timestamps, statuses, per-agent
@@ -278,15 +283,17 @@ server code, [stop and restart the server](operations.md#automatic-startup);
 
 The optional browser test uses synthetic data. For a manual smoke test with live data:
 
-1. Open a fresh page. Verify the 1-hour range, the fixed
-   **Usage excludes cache reads** note, the **Tokens excluding reads**
-   total and the local share ring. Active now starts collapsed:
-   **Show details** reveals every session's token mix and **Hide details**
-   hides it again.
-2. Select each range and inspect a bar. The historical interval changes;
-   live generation remains a rolling minute. The bar tooltip lists the
-   interval-wide input, output, reasoning and cache-write totals, and the
-   live card shows output and reasoning per route.
+1. Open a fresh page. Verify the range text beside the title reads
+   **Last hour**, the fixed **Usage excludes cache reads** note, the
+   **Tokens excluding reads** total and the local share ring. Active now
+   starts collapsed: **Show details** reveals every session's token mix
+   and **Hide details** hides it again.
+2. Open Settings, select each range button and inspect a bar. The text
+   beside the title updates to **Last hour**, **Last 24 hours** or
+   **Last 7 days**. The historical interval changes; live generation
+   remains a rolling minute. The bar tooltip lists the interval-wide
+   input, output, reasoning and cache-write totals, and the live card
+   shows output and reasoning per route.
 3. With nonzero reads, open the **Token breakdown** tab. The counter
    table has no read row and its totals exclude reads, while the cache
    read summary shows per-route reads and a share of inclusive traffic.
@@ -295,16 +302,17 @@ The optional browser test uses synthetic data. For a manual smoke test with live
    session and agent rows still appear.
 4. Check that a new active session appears after an active-list refresh and
    disappears when it ends. Very short sessions may fall between polls.
-5. Open the **Efforts** tab. The range selector hides and the cards come
-   from the monitor copy, not the request. Expand a card to inspect agent
-   totals, the rate and the timeline windows. Effort token totals exclude
-   cache reads; generation and timing are unaffected. Newly recorded
-   agents list input, output, reasoning and cache writes with the
-   excluded read labeled separately; agents from older history omit
-   those counters.
-6. Open the **Basalt** tab. The range selector hides and the browser stops
-   requesting usage periods. The header shows the sampled local time,
-   state, generation and prefill rates and the queue counts; finished rows
+5. Open the **Efforts** tab. The time range buttons and the range text
+   hide, and the cards come from the monitor copy, not the request.
+   Expand a card to inspect agent totals, the rate and the timeline
+   windows. Effort token totals exclude cache reads; generation and
+   timing are unaffected. Newly recorded agents list input, output,
+   reasoning and cache writes with the excluded read labeled
+   separately; agents from older history omit those counters.
+6. Open the **Basalt** tab. The time range buttons and the range text
+   hide and the browser stops requesting usage periods. The header
+   shows the sampled local time, state, generation and prefill rates
+   and the queue counts; finished rows
    show new prompt tokens (`prompt_tokens - reused`) with reuse in its own
    column and no raw prompt total. With no metrics host configured the tab
    shows the **Not configured** hint, stops polling, and usage views keep

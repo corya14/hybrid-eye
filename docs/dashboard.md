@@ -16,16 +16,19 @@ show a setup hint and stop polling, and usage is unaffected. See
 
 A **Settings** button in the header opens a floating panel; it starts
 closed and closes again from the button, the Escape key or a click
-outside. The panel holds the two appearance controls and the refresh
-interval. The **dark** toggle is pressed for dark mode — the default —
-and off for light. The **Route colors** selector picks the Astra and
-local route colors, named Astra first: Purple & Green (default), Fire &
-Ice, Silver & Gold, Blue & Orange or Rose & Teal. Both apply instantly
-across all tabs without a new request, and neither changes the refresh
-interval, time window or data. Like the refresh choice, they are
-remembered in browser local storage per origin (`hybrideye.mode`,
-`hybrideye.palette`); if storage is unavailable, they still work until
-the page reloads.
+outside. The panel holds the two appearance controls, the refresh
+interval and the **Time range** buttons. The **dark** toggle is pressed
+for dark mode — the default — and off for light. The **Route colors**
+selector picks the Astra and local route colors, named Astra first:
+Purple & Green (default), Fire & Ice, Silver & Gold, Blue & Orange or
+Rose & Teal. Both apply instantly across all tabs without a new
+request, and neither changes the refresh interval, time window or data.
+Like the refresh choice, they are remembered in browser local storage
+per origin (`hybrideye.mode`, `hybrideye.palette`); if storage is
+unavailable, they still work until the page reloads. The time range is
+the exception: its buttons are hidden for Efforts and Basalt and the
+selection is never stored — see
+[Time windows and attribution](#time-windows-and-attribution).
 
 At the default cadence, the server refreshes active sessions about every
 five seconds and the historical chart about every 15 seconds. Headline
@@ -68,9 +71,15 @@ no checkbox.
 
 ### Time windows and attribution
 
-The page opens on **1 hour**. Changing the window never changes what is
-counted: reads are always excluded and writes always included. Unlike the
-refresh interval, the selected window is not saved as a preference.
+The **1 hour / 24 hours / 7 days** buttons live in the Settings panel
+and select the rolling window for Overview and Token breakdown; they
+are hidden for Efforts and Basalt, whose data does not depend on the
+window. While a window applies, the selected range is shown as plain
+text beside the tab title — **Last hour**, **Last 24 hours** or **Last
+7 days**. The page opens on **1 hour** and returns to it on every
+reload: the selection is page state, not a stored preference like the
+appearance and refresh choices. Changing the window never changes what
+is counted: reads are always excluded and writes always included.
 
 | Button | Rolling window | Token activity bars |
 | --- | --- | --- |
@@ -97,9 +106,7 @@ Bars appear and disappear on active-session refreshes; very short runs may
 finish between checks.
 
 - The time buttons select a rolling window across all OpenCode projects.
-  They stay directly visible on Overview and Token breakdown and are
-  hidden on the Efforts and Basalt tabs, whose data does not depend on
-  the window. Hover, focus or tap a chart bar for its breakdown:
+  Hover, focus or tap a chart bar for its breakdown:
   reads-excluded tokens per route plus interval-wide input, output,
   reasoning and cache-write totals across all routes. The first and
   last intervals can be partial. Daily boundaries use UTC; shorter labels

@@ -83,13 +83,18 @@ and never copy another machine's config or history over your own.
 - **Model routes** — local (`basalt`, `lmstudio` providers), Astra
   (`openai/gpt-6.3-astra`) and everything else; the route definitions are
   configurable in the INI file.
-- **Appearance** — a **Settings** button in the header opens a floating
-  panel with a dark toggle (pressed = dark, the default; off = light), a
-  **Route colors** selector for the Astra and local route colors and the
-  **Refresh every** interval. The panel starts closed and closes again
-  from the button, the Escape key or a click outside. Choices apply
-  instantly in every tab and are remembered per browser origin; no
-  server setting is involved.
+- **Settings panel** — a **Settings** button in the header opens a
+  floating panel with a dark toggle (pressed = dark, the default; off =
+  light), a **Route colors** selector for the Astra and local route
+  colors, the **Refresh every** interval and **Time range** buttons
+  (**1 hour / 24 hours / 7 days**). The panel starts closed and closes
+  again from the button, the Escape key or a click outside. Appearance
+  and refresh choices apply instantly in every tab and are remembered
+  per browser origin; no server setting is involved. The time range
+  applies to Overview and Token breakdown only — the buttons are hidden
+  for Efforts and Basalt — and the current range is shown as plain text
+  beside the tab title. Unlike the other choices, the selected window
+  is not remembered: every reload starts again at 1 hour.
 
 Token counts are not subscription costs; no dollar amount is ever inferred.
 
