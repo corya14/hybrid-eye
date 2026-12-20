@@ -68,11 +68,14 @@ and never copy another machine's config or history over your own.
   split by route; route-level views hide an empty Other route.
 - **Efforts** — observed runs grouped from session activity; a run completes
   after an idle gap (20 seconds by default). Expanded cards break each agent
-  into input, output, reasoning and cache writes, with cache reads labeled
-  separately and excluded. Server-side sampling continues with the browser
-  closed.
-- **Token breakdown** — counter table excluding cache reads, plus a cache
-  read summary measured against all inclusive traffic.
+  into input, output, reasoning and cache writes as a route-shaded segmented
+  token mix, with cache reads labeled separately and excluded; agents from
+  older history omit counters they never recorded. Server-side sampling
+  continues with the browser closed.
+- **Token breakdown** — counter table excluding cache reads, a cache read
+  share ring measured against all inclusive traffic, and a Token activity by
+  type chart stacking each interval's input, output, reasoning and cache
+  writes.
 - **Basalt (optional)** — the inference server's own state, rates, queued
   requests and recent finished requests, fetched from a configured host;
   an empty `basalt_host` disables it. The metrics wrapper `run_basalt.py`

@@ -79,17 +79,31 @@ try {
   check(seen.size===palette.options.length,'live palette switch')
   check(document.documentElement.scrollWidth<=innerWidth,'overflow')
   $('#session-detail').click()
+  renderBreakdown(d)
+  check(count('.by-type .bar')===n&&count('.bar:first-child span')===4,'type intervals')
+  check($('.bar .input').style.height==='60%'&&$('.bar .write').style.height==='5%','type heights')
+  check($('.reads .ring').textContent==='90.0%'&&!$('.bar .read'),'inclusive cache share')
+  check(getComputedStyle($('.bar .output')).backgroundColor===tones('#tip')[1],'type colors')
+  $('.bar').focus()
+  renderBreakdown(d)
+  check(document.activeElement===$('.bar')&&$('#tip .mix-key b').textContent==='60','breakdown refresh')
+  check(document.documentElement.scrollWidth<=innerWidth,'breakdown overflow')
  }
  renderBreakdown(d)
  check(count('th')===4&&!$('.reads .other'),'empty breakdown')
  renderEfforts(d)
  check(!$('.strip .other'),'empty effort')
+ $('.effort').open=true
+ check(count('.effort-agents .mix[data-route=local] .mix-key')===4,'effort mix')
+ check($('.effort-agents .mix-rail span').style.width==='60%'&&$('.effort-agents .reuse').textContent.includes('900'),'effort reads')
+ check(document.documentElement.scrollWidth<=innerWidth,'effort overflow')
  d.efforts.items[0].agents.push({...agent,route:'other'})
  renderEfforts(d)
  check($('.strip .other').style.width==='50%','effort share')
  d.efforts.items[0].agents[1]={agent:'worker',route:'other',tokens:100,read:100,generated:0}
  renderEfforts(d)
  check($('.strip .other').style.width==='0%'&&$('.strip .local').style.width==='100%','read-only effort')
+ check($('.effort-agents [data-route=other] .reuse')&&!$('.effort-agents [data-route=other] .mix-rail'),'legacy effort')
  d.routes.other={...empty,read:100,total:100}
  renderBreakdown(d)
  check(count('th')===5&&$('.reads .other'),'reads only')
@@ -101,6 +115,9 @@ try {
  check($('#tip .other')&&$('.activity article:nth-child(2) .other'),'nonempty route')
  d.active=null
  d.routes={astra:empty,local:empty,other:empty}
+ d.bars=[{...interval,local:0,reads:{local:0,astra:0,other:0},detail:{input:0,output:0,reasoning:0,write:0}}]
+ renderBreakdown(d)
+ check($('.reads .ring').textContent==='—'&&$('.bar .input').style.height==='0%','zero traffic')
  renderOverview(d)
  check(!$('#session-detail')&&$('.ring').textContent==='—','unavailable')
  d.active={count:0,withoutReads:[]}

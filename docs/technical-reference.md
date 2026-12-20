@@ -117,11 +117,12 @@ there is no reads-inclusive view in the UI. To reproduce the dashboard:
 | Tokens excluding reads | Sum of route volumes, including cache writes |
 | Local token share | Local-route volume divided by the sum of all route volumes, both excluding reads |
 | Token activity | `bar[k] - bar.reads[k]` per segment; peak is the largest adjusted bar sum |
+| Token activity by type | Stack each interval's `detail` counters — `input`, `output`, `reasoning` and `write` — in combined-palette shades; peak is the largest combined interval sum; the counters never include reads |
 | Activity tooltip detail | The interval's `detail` counters as reported: `input`, `output`, `reasoning` and `write` summed across routes, never including reads |
 | Live generation by route | `generationDetail[k].output` and `generationDetail[k].reasoning`; the meter total sums both over all routes |
 | Active now | Use `active.withoutReads` and display `tokens - read` per row; only `tokens` is inclusive — the row's `input`, `output`, `reasoning` and `write` sum to `tokens - read` |
-| Efforts | Display `tokens - read` per agent row; `generated` and timeline are unaffected; the selected period is ignored. Per-agent `input`, `output`, `reasoning` and `write` exist only on newly recorded agents; they sum to `tokens - read`, and only `tokens` is inclusive |
-| Cache read summary | Sum of route reads divided by the sum of **inclusive** route totals |
+| Efforts | Display `tokens - read` per agent row as a route-shaded segmented mix; `generated` and timeline are unaffected; the selected period is ignored. Per-agent `input`, `output`, `reasoning` and `write` exist only on newly recorded agents; they sum to `tokens - read`, and only `tokens` is inclusive |
+| Cache read summary and share ring | Sum of route reads divided by the sum of **inclusive** route totals |
 | Basalt rows | The prompt-token column is `prompt_tokens - reused`; `reused` is shown separately; the raw `prompt_tokens` total is never displayed |
 
 API clients that want reads-inclusive views can use the inclusive route
@@ -132,12 +133,18 @@ together. `active.count` can exceed the rows shown. If `active` is
 `generated`, session counts, batch metrics and effort timing are
 unaffected by the read exclusion.
 
-The Overview presentation layer is client-side rendering only: the local
-token share ring, the segmented token mix bars with color-keyed exact
+The presentation layer is client-side rendering only. On Overview: the
+local token share ring, the segmented token mix bars with color-keyed exact
 counts, the Active now **Show details** / **Hide details** toggle (page
 state that starts hidden on every load, not a stored preference) and the
 omission of an empty **Other** route from Model split, Token breakdown,
-Token activity, Live generation and effort route splits. None of it
+Token activity, Live generation and effort route splits. The expanded
+Efforts agent rows reuse the same segmented mix component, shaded with the
+agent's route color, with the excluded cache read labeled separately. On
+Token breakdown: the cache read share ring against inclusive traffic and
+the Token activity by type chart, which stacks each interval's read-free
+`detail` counters in combined-palette shades and reuses Overview's
+intervals, peak scaling and hover, focus and tap behavior. None of it
 changes a snapshot field, a total, a share or a ranking; actual session
 and agent rows are always shown, and the API stays inclusive.
 
@@ -301,7 +308,10 @@ The optional browser test uses synthetic data. For a manual smoke test with live
    keeps the view title, the range text and the fixed **Usage excludes
    cache reads** note. The counter table has no read row and its totals
    exclude reads, while the cache read summary shows per-route reads and
-   a share of inclusive traffic.
+   a share ring against inclusive traffic. Below them, the Token activity
+   by type chart stacks each interval's input, output, reasoning and
+   cache-write counts on the selected range's intervals; hover, focus or
+   tap a bar to inspect it.
    On Overview, the active bars follow the reads-excluded ranking. With
    **Other** empty, the route-level views leave it out while actual
    session and agent rows still appear.
@@ -311,9 +321,10 @@ The optional browser test uses synthetic data. For a manual smoke test with live
    hide, and the cards come from the monitor copy, not the request.
    Expand a card to inspect agent totals, the rate and the timeline
    windows. Effort token totals exclude cache reads; generation and
-   timing are unaffected. Newly recorded agents list input, output,
-   reasoning and cache writes with the excluded read labeled
-   separately; agents from older history omit those counters.
+   timing are unaffected. Newly recorded agents render input, output,
+   reasoning and cache writes as a route-shaded segmented mix with the
+   excluded read labeled separately; agents from older history omit the
+   counters they never recorded.
 6. Open the **Basalt** tab. The time range buttons and the range text
    hide and the browser stops requesting usage periods. The header
    shows the sampled local time, state, generation and prefill rates

@@ -77,11 +77,12 @@ article{min-width:0;background:var(--card);border:1px solid var(--line);border-r
 .summary .mix{margin-top:0}
 .share{display:flex;align-items:center;gap:18px}
 .ring{width:68px;aspect-ratio:1;flex:none;display:grid;place-items:center;border-radius:50%;font-size:14px;color:var(--local);
- background:radial-gradient(closest-side,var(--card) 78%,transparent 80%),conic-gradient(var(--local) var(--share),var(--line) 0)}
+ background:radial-gradient(closest-side,var(--card) 78%,transparent 80%),conic-gradient(currentColor var(--share),var(--line) 0)}
 .share .speed{display:block;font-size:clamp(21px,2.2vw,29px);overflow-wrap:anywhere}
 .summary>small{padding-top:5px;border-top:1px solid var(--line);font-size:12px}
 #session-detail{font-size:12px;background:var(--control);border:1px solid var(--line);padding:5px 10px}
-.mix{display:grid;container-type:inline-size;gap:5px;margin-top:6px;text-transform:none;font-variant-numeric:tabular-nums;
+.mix{display:grid;container-type:inline-size;gap:5px;margin-top:6px;text-transform:none;font-variant-numeric:tabular-nums}
+.mix,.by-type,.reads{
  --base:color-mix(in oklab,var(--astra),var(--local));
  --input:var(--base);
  --output:color-mix(in oklab,var(--base) 68%,var(--card));
@@ -107,9 +108,6 @@ article{min-width:0;background:var(--card);border:1px solid var(--line);border-r
 .agent{display:grid;grid-template-columns:100px 85px 1fr 110px;gap:10px;align-items:center;margin:14px 0}
 .agent strong{font-size:14px;text-transform:capitalize;letter-spacing:0}
 .agent b{text-align:right;font-size:14px}
-.counters{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
-.counters span{white-space:nowrap}
-.item .counters{margin-top:4px;text-transform:none}
 .track{height:8px;background:var(--line);border-radius:6px;overflow:hidden}
 .track div{background:currentColor;height:100%;border-radius:inherit}
 @keyframes appear{from{opacity:0;transform:translateY(6px)}}
@@ -126,7 +124,17 @@ i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;b
 .activity .row{flex-wrap:wrap;gap:5px 10px}
 .activity .strip{height:10px;margin:8px 0}
 .activity .reuse{padding:3px 6px}
-.activity article:first-child{display:flex;flex-direction:column}
+.chart{display:flex;flex-direction:column}
+.chart .row,.effort .row{flex-wrap:wrap;gap:5px 10px}
+.breakdown{gap:12px;margin-top:10px}
+.breakdown article{padding:16px;border-radius:13px}
+.breakdown .chart{grid-column:1/-1}
+.reads .ring{color:var(--base)}
+.reads .share{margin:12px 0}
+.reads .speed{font-size:23px}
+.reads .item{padding:9px 0}
+.by-type .bar span{background:var(--tone)}
+.by-type .plot{gap:1%}
 .plot{display:flex;flex:auto;align-items:end;height:116px;gap:2%;background:repeating-linear-gradient(to top,var(--line) 0 1px,transparent 1px 25%);margin:12px 0 5px}
 .speed{font-size:32px;letter-spacing:-1px}
 .gauge{height:16px;background:var(--line);mask:repeating-linear-gradient(90deg,black 0 3%,transparent 3% 4%);margin:6px 0 2px}
@@ -184,6 +192,12 @@ td+td,th+th{padding-left:8px}
 .effort .body{padding:2px 14px 14px;border-top:1px solid var(--line)}
 .effort h3{font-size:12px;font-weight:500;color:var(--muted);margin:16px 0 4px}
 .effort .item{text-transform:none}
+.effort-agents{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:10px}
+.effort-agents .item{min-width:0;border:1px solid var(--line);border-radius:12px;padding:12px}
+.effort-agents .row{font-size:13px}
+.effort-agents .row b{margin-left:auto;font-size:13px}
+.effort-agents strong{font-size:14px;text-transform:capitalize;letter-spacing:0}
+.effort-agents .mix{margin-top:10px;gap:8px}
 .tag{border-radius:10px;padding:1px 9px;font-size:12px;background:var(--control);color:var(--muted)}
 .tag.active{color:var(--live)}
 .tag.pending{color:var(--warning)}
@@ -253,6 +267,10 @@ dark.onclick=()=>{
 const routes=['local','astra','other'], names={local:'Local',astra:'Astra',other:'Other'}
 const visibleRoutes=hasOther=>routes.filter(k=>k!=='other'||hasOther)
 const pct=(n,d)=>d?(100*n/d).toFixed(1)+'%':'—'
+function shareRing(value,total,description){
+ const text=pct(value,total)
+ return `<b class="ring" role="img" style="--share:${total?100*value/total:0}%" aria-label="${description}: ${text}">${text}</b>`
+}
 const sum=a=>a.reduce((x,y)=>x+y,0)
 const label=k=>`<span class="${k}"><i></i>${names[k]}</span>`
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
@@ -264,12 +282,9 @@ const dur=ms=>{const s=Math.max(0,Math.round(ms/1000)),h=Math.floor(s/3600),m=Ma
 let visibleAgents=new Set(),openEfforts=new Set(),sessionDetail=false
 const adjusted=(tokens,read)=>tokens-read
 const counterLabels={input:'Input',output:'Output',reasoning:'Reasoning',write:'Cache write',read:'Cache read (excluded)'}
-function counters(row){
- const parts=Object.entries(counterLabels).filter(([k])=>Number.isFinite(row?.[k]))
- return parts.length?`<div class="counters">${parts.map(([k,name])=>`<span>${name} ${fmt(row[k])}</span>`).join('')}</div>`:''
-}
+const usageKeys=['input','output','reasoning','write']
 function tokenMix(row,route){
- const keys=['input','output','reasoning','write'].filter(k=>Number.isFinite(row?.[k]))
+ const keys=usageKeys.filter(k=>Number.isFinite(row?.[k]))
  const total=sum(keys.map(k=>row[k]))
  const read=Number.isFinite(row?.read)
  if(!keys.length&&!read)return ''
@@ -381,18 +396,42 @@ function render(d){
  else if(view==='breakdown')renderBreakdown(d)
  else renderEfforts(d)
 }
+function renderActivity(intervals,focused){
+ const chart=$('.chart')
+ const byType=chart.classList.contains('by-type')
+ const axis=t=>new Date(t).toLocaleString([],period==='week'?{month:'short',day:'numeric',timeZone:'UTC'}:{hour:'2-digit',minute:'2-digit'})
+ const bars=intervals.map(b=>({...b,...Object.fromEntries(routes.map(k=>[k,adjusted(b[k],b.reads[k])]))}))
+ const plotted=visibleRoutes(bars.some(b=>b.other>0))
+ const maximum=Math.max(...bars.map(b=>sum(routes.map(k=>b[k]))))
+ const peak=Math.max(1,maximum)
+ const keys=byType?usageKeys:plotted
+ const labels=byType?counterLabels:names
+ const bar=(b,i)=>{
+  const values=byType?b.detail:b
+  const description=keys.map(k=>labels[k]+' '+fmt(values[k])).join(', ')
+  return `<button class="bar" data-index="${i}" aria-label="${axis(b.start)}: ${description}">
+   ${keys.map(k=>`<span class="${k}" style="--tone:var(--${k});height:${100*values[k]/peak}%"></span>`).join('')}</button>`
+ }
+ chart.innerHTML=`<div class="row"><h2>Token activity${byType?' by type':''}</h2><small>${{hour:'5-minute',day:'Hourly',week:'Daily · UTC'}[period]} intervals</small></div>
+ <div class="plot">${bars.map(bar).join('')}</div>
+ <div class="row"><small>${axis(bars[0].start)}</small><small>Peak ${fmt(maximum)}</small><small>${axis(bars.at(-1).end)}</small></div>
+ <div id="tip"></div>`
+ function show(b){
+  $('#tip').innerHTML=`<div class="row"><span>${axis(b.start)} – ${axis(b.end)}</span>
+   <div class="keys">${plotted.map(k=>`${label(k)} <b>${fmt(b[k])}</b>`).join('')}</div></div>
+   ${tokenMix(b.detail)}`
+ }
+ chart.querySelectorAll('.bar').forEach(el=>el.onfocus=el.onmouseenter=el.onclick=()=>show(bars[el.dataset.index]))
+ if(focused!==undefined)$(`.bar[data-index="${focused}"]`)?.focus({preventScroll:true})
+ const selectedBar=$('.bar:focus')||$('.bar:hover')
+ show(bars[selectedBar?.dataset.index]||bars.at(-1))
+}
 function renderOverview(d){
  const focused=document.activeElement.closest('.bar')?.dataset.index
  const toggleFocused=document.activeElement.id==='session-detail'
  const {volume,total,selected}=metrics(d)
  const models=visibleRoutes(d.routes.other.total>0)
  const generating=visibleRoutes(d.generated.other>0)
- const axis=t=>new Date(t).toLocaleString([],period==='week'?{month:'short',day:'numeric',timeZone:'UTC'}:{hour:'2-digit',minute:'2-digit'})
- const bars=d.bars.map(b=>({...b,...Object.fromEntries(routes.map(k=>[k,adjusted(b[k],b.reads[k])]))}))
- const plotted=visibleRoutes(bars.some(b=>b.other>0))
- const maximum=Math.max(...bars.map(b=>sum(routes.map(k=>b[k]))))
- const peak=Math.max(1,maximum)
- const bar=(b,i)=>`<button class="bar" data-index="${i}" aria-label="${axis(b.start)}: ${plotted.map(k=>names[k]+' '+fmt(b[k])).join(', ')}">${plotted.map(k=>`<span class="${k}" style="height:${100*b[k]/peak}%"></span>`).join('')}</button>`
  const a=d.active&&{count:d.active.count,rows:d.active.withoutReads.map(s=>({...s,tokens:adjusted(s.tokens,s.read)}))}
  const speed=sum(Object.values(d.generated))
  high=Math.max(high,speed)
@@ -401,16 +440,13 @@ function renderOverview(d){
  ${a?.rows.length?`<button id="session-detail" aria-controls="session-rows" aria-expanded="${sessionDetail}">${sessionDetail?'Hide':'Show'} details</button>`:''}</div>
  <div id="session-rows">${agentBars(a)}</div></article>
  <article class="summary">
- <div class="share"><b class="ring" role="img" style="--share:${selected?100*volume('local')/selected:0}%" aria-label="Local token share ${pct(volume('local'),selected)}">${pct(volume('local'),selected)}</b>
+ <div class="share">${shareRing(volume('local'),selected,'Local token share')}
  <div><small>Tokens excluding reads</small><b class="speed">${fmt(selected)}</b>
  <small class="local">Local token share · ${fmt(volume('local'))} tokens</small></div></div>
  ${tokenMix(Object.fromEntries(Object.keys(counterLabels).map(k=>[k,total(k)])))}
  <small>${fmt(total('steps'))} steps · ${d.sessions} sessions · ${d.prompts} prompts · ${d.subagents} subagents in range</small>
  </article></section>
- <section class="activity"><article><div class="row"><h2>Token activity</h2><small>${{hour:'5-minute',day:'Hourly',week:'Daily · UTC'}[period]} intervals</small></div>
- <div class="plot">${bars.map(bar).join('')}</div>
- <div class="row"><small>${axis(bars[0].start)}</small><small>Peak ${fmt(maximum)}</small><small>${axis(bars.at(-1).end)}</small></div>
- <div id="tip"></div></article>
+ <section class="activity"><article class="chart"></article>
  <article><div class="row"><h2>Live generation</h2><small>Last 60s</small></div>
  <b class="speed">${fmt(speed)}</b> <small>tokens/min</small>
  <div class="gauge" aria-hidden="true"><div style="width:${high?100*speed/high:0}%"></div></div>
@@ -423,27 +459,23 @@ function renderOverview(d){
   toggle.onclick=()=>{sessionDetail=!sessionDetail;renderOverview(d)}
   if(toggleFocused)toggle.focus({preventScroll:true})
  }
- function show(b){
-  $('#tip').innerHTML=`<div class="row"><span>${axis(b.start)} – ${axis(b.end)}</span>
-   <div class="keys">${plotted.map(k=>`${label(k)} <b>${fmt(b[k])}</b>`).join('')}</div></div>
-   ${tokenMix(b.detail)}`
- }
- document.querySelectorAll('.bar').forEach(el=>el.onfocus=el.onmouseenter=el.onclick=()=>show(bars[el.dataset.index]))
- if(focused!==undefined)$(`.bar[data-index="${focused}"]`)?.focus({preventScroll:true})
- const selectedBar=$('.bar:focus')||$('.bar:hover')
- show(bars[selectedBar?.dataset.index]||bars.at(-1))
+ renderActivity(d.bars,focused)
 }
 function renderBreakdown(d){
+ const focused=document.activeElement.closest('.bar')?.dataset.index
  const {r,all,reads,selected,volume,total}=metrics(d)
  const models=visibleRoutes(r.other.total>0)
  const fields={input:'Input',output:'Output',reasoning:'Reasoning',write:'Cache write',total:'Total'}
  $('main').innerHTML=`
- <section><article><h2>Token breakdown</h2><table><thead><tr><th>Type</th>${models.map(k=>`<th>${names[k]}</th>`).join('')}<th>All</th></tr></thead><tbody>
+ <section class="breakdown"><article><h2>Token breakdown</h2><table><thead><tr><th>Type</th>${models.map(k=>`<th>${label(k)}</th>`).join('')}<th>All</th></tr></thead><tbody>
  ${Object.entries(fields).map(([k,name])=>`<tr><td>${name}</td>${models.map(id=>`<td>${fmt(k==='total'?volume(id):r[id][k])}</td>`).join('')}<td>${fmt(k==='total'?selected:total(k))}</td></tr>`).join('')}</tbody></table></article>
  <article class="reads"><h2>Cache read summary</h2>
- <p><b>${fmt(reads)}</b> reused tokens · ${pct(reads,all)} of all traffic</p>
+ <div class="share">${shareRing(reads,all,'Cache reads as a share of all traffic')}
+ <div><b class="speed">${fmt(reads)}</b><small>Reused tokens · share of all traffic</small></div></div>
  ${models.map(id=>`<div class="row item">${label(id)}<b>${fmt(r[id].read)}</b></div>`).join('')}
- <small>Excluded from usage totals. Cache writes always count.</small></article></section>`
+ <small>Excluded from usage totals. Cache writes always count.</small></article>
+ <article class="chart by-type"></article></section>`
+ renderActivity(d.bars,focused)
 }
 function renderEfforts(d){
  const list=$('#effort-list')
@@ -500,7 +532,9 @@ function renderEfforts(d){
   ${models.map(k=>`<div class="item row">${label(k)}<b>${fmt(per[k].tokens)} &nbsp; <small>${pct(per[k].tokens,tokens)}</small></b></div>`).join('')}
   <small>Local token share includes all routes in the denominator. Cache reads are excluded.</small>
   <h3>Agents</h3>
-  ${agents.length?agents.map(a=>`<div class="item"><div class="row">${esc(a.agent)} <small class="${a.route}">${names[a.route]}</small><b>${fmt(adjusted(a.tokens,a.read))} tokens · ${fmt(num(a.generated))} generated</b></div>${counters(a)}</div>`).join(''):'<p>No agent activity recorded.</p>'}
+  ${agents.length?`<div class="effort-agents">${agents.map(a=>`<div class="item">
+   <div class="row"><strong>${esc(a.agent)}</strong>${label(a.route)}<b>${fmt(adjusted(a.tokens,a.read))} tokens · ${fmt(num(a.generated))} generated</b></div>
+   ${tokenMix(a,a.route)}</div>`).join('')}</div>`:'<p>No agent activity recorded.</p>'}
   <h3>Generation rate</h3>
   <p>${elapsed>0?`≈ ${rate.toFixed(1)} tokens/s (output + reasoning) over ${dur(elapsed)}`:'Not enough elapsed time yet.'}</p>
   <h3>Activity timeline</h3>
