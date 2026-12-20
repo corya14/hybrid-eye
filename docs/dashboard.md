@@ -66,19 +66,22 @@ its panels.
 The breakdown table and the cache read summary live together in the Token
 breakdown tab; the cache summary always uses inclusive traffic as its
 denominator.
-On usage views, a note reads **Usage excludes cache reads**; there is
-no checkbox.
+Overview omits its entire title row — no view title, range text or
+note — with no replacement. On Efforts and Token breakdown, a note
+reads **Usage excludes cache reads**; there is no checkbox.
 
 ### Time windows and attribution
 
 The **1 hour / 24 hours / 7 days** buttons live in the Settings panel
 and select the rolling window for Overview and Token breakdown; they
 are hidden for Efforts and Basalt, whose data does not depend on the
-window. While a window applies, the selected range is shown as plain
-text beside the tab title — **Last hour**, **Last 24 hours** or **Last
-7 days**. The page opens on **1 hour** and returns to it on every
-reload: the selection is page state, not a stored preference like the
-appearance and refresh choices. Changing the window never changes what
+window. The selected button stays pressed in the panel, and the Token
+breakdown title row shows the range as plain text — **Last hour**,
+**Last 24 hours** or **Last 7 days**. Overview omits its entire title
+row, so there the pressed button is its only range indicator. The page
+opens on **1 hour** and returns to it on every reload: the selection
+is page state, not a stored preference like the appearance and refresh
+choices. Changing the window never changes what
 is counted: reads are always excluded and writes always included.
 
 | Button | Rolling window | Token activity bars |

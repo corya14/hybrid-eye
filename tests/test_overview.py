@@ -17,7 +17,7 @@ try {
  const check=(ok,message)=>{if(!ok)throw Error(message)}
  const count=selector=>document.querySelectorAll(selector).length
  const settings=$('#settings'),button=$('#settings-button')
- check(!settings.matches(':popover-open')&&!$('#range').offsetWidth&&$('#current-range').textContent==='Last hour','initial toolbar')
+ check(!settings.matches(':popover-open')&&!$('#range').offsetWidth&&!$('.toolbar').offsetHeight,'initial Overview')
  const top=$('main').getBoundingClientRect().top
  button.click()
  check(settings.matches(':popover-open')&&settings.scrollWidth<=settings.clientWidth,'settings width')
@@ -42,7 +42,10 @@ try {
   choice.click()
   check(period===range&&choice.getAttribute('aria-pressed')==='true','range selection')
   button.click()
-  check($('#current-range').textContent==={hour:'Last hour',day:'Last 24 hours',week:'Last 7 days'}[range],'visible range')
+  check(!$('.toolbar').offsetHeight,'no range row on Overview')
+  setView('breakdown')
+  check($('#current-range').offsetWidth&&$('#current-range').textContent==={hour:'Last hour',day:'Last 24 hours',week:'Last 7 days'}[range],'breakdown range')
+  setView('overview')
   document.documentElement.dataset.mode=range==='day'?'light':'dark'
   d.bars=Array(n).fill(interval)
   renderOverview(d)
@@ -106,6 +109,7 @@ try {
  for(const tab of ['efforts','basalt','breakdown','overview']){
   setView(tab)
   const hidden=tab==='efforts'||tab==='basalt'
+  check(Boolean($('.toolbar').offsetHeight)===(tab!=='overview'),'title row '+tab)
   check($('#range').hidden===hidden&&$('#current-range').hidden===hidden,'range scope '+tab)
  }
  parent.document.title+=' PASS-'+innerWidth

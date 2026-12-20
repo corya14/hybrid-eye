@@ -222,7 +222,7 @@ td+td,th+th{padding-left:8px}
 <div id="range">Time range
 <nav aria-label="Rolling time range"><button id="hour">1 hour</button><button id="day">24 hours</button><button id="week">7 days</button></nav></div>
 </div></header>
-<div class="row toolbar"><h1 id="view-title">Token usage</h1><span id="current-range">Last hour</span><span id="scope">Usage excludes cache reads</span></div>
+<div class="row toolbar" hidden><h1 id="view-title"></h1><span id="current-range">Last hour</span><span id="scope">Usage excludes cache reads</span></div>
 <section id="engine" aria-label="Basalt server">
 <article class="row" id="rates">Connecting to Basalt…</article>
 <article id="requests" hidden style="margin-top:16px">
@@ -554,6 +554,7 @@ function setView(v){
  const previous=view
  view=v
  document.querySelectorAll('#views button').forEach(el=>el.setAttribute('aria-pressed',el.id===v))
+ $('.toolbar').hidden=v==='overview'
  $('#view-title').textContent=titles[v]
  const detail=v==='basalt'
  $('#current-range').hidden=$('#range').hidden=v==='efforts'||detail

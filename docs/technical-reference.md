@@ -9,10 +9,13 @@ selected period and schedules the next fetch after the current one completes,
 accounting for elapsed time. Switching ranges aborts the previous browser
 request; work already underway on the server can still finish. The
 range buttons live in the Settings panel, are hidden for the Efforts
-and Basalt tabs and reset to `hour` on every page load; the selected
-range is shown as plain text beside the tab title. Switching among
-usage views re-renders the last usage snapshot without another usage
-request. The Basalt tab is the exception to usage polling:
+and Basalt tabs and reset to `hour` on every page load, and the
+selected button stays pressed in the panel. The Token breakdown title
+row shows the selected range as plain text; Overview omits its entire
+title row (view title, range text and the cache-read note) with no
+replacement. Switching among usage views re-renders the last usage
+snapshot without another usage request. The Basalt tab is the
+exception to usage polling:
 Overview and the Basalt tab both poll `/basalt` at the same refresh
 interval, independently of usage requests, and while that tab is shown
 the browser skips usage requests; leaving it resumes them.
@@ -283,20 +286,22 @@ server code, [stop and restart the server](operations.md#automatic-startup);
 
 The optional browser test uses synthetic data. For a manual smoke test with live data:
 
-1. Open a fresh page. Verify the range text beside the title reads
-   **Last hour**, the fixed **Usage excludes cache reads** note, the
-   **Tokens excluding reads** total and the local share ring. Active now
+1. Open a fresh page. Verify Overview shows no title row at all — no
+   view title, range text or note — and starts with the **Tokens
+   excluding reads** total and the local share ring. Active now
    starts collapsed: **Show details** reveals every session's token mix
    and **Hide details** hides it again.
-2. Open Settings, select each range button and inspect a bar. The text
-   beside the title updates to **Last hour**, **Last 24 hours** or
-   **Last 7 days**. The historical interval changes; live generation
+2. Open Settings, select each range button and inspect a bar. The
+   selected button shows pressed in the panel — Overview has no range
+   text to update. The historical interval changes; live generation
    remains a rolling minute. The bar tooltip lists the interval-wide
    input, output, reasoning and cache-write totals, and the live card
    shows output and reasoning per route.
-3. With nonzero reads, open the **Token breakdown** tab. The counter
-   table has no read row and its totals exclude reads, while the cache
-   read summary shows per-route reads and a share of inclusive traffic.
+3. With nonzero reads, open the **Token breakdown** tab. Its title row
+   keeps the view title, the range text and the fixed **Usage excludes
+   cache reads** note. The counter table has no read row and its totals
+   exclude reads, while the cache read summary shows per-route reads and
+   a share of inclusive traffic.
    On Overview, the active bars follow the reads-excluded ranking. With
    **Other** empty, the route-level views leave it out while actual
    session and agent rows still appear.

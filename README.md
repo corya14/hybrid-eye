@@ -92,9 +92,12 @@ and never copy another machine's config or history over your own.
   and refresh choices apply instantly in every tab and are remembered
   per browser origin; no server setting is involved. The time range
   applies to Overview and Token breakdown only — the buttons are hidden
-  for Efforts and Basalt — and the current range is shown as plain text
-  beside the tab title. Unlike the other choices, the selected window
-  is not remembered: every reload starts again at 1 hour.
+  for Efforts and Basalt — and the Token breakdown title row shows the
+  current range as plain text. Overview omits its entire title row
+  (title, range text and the cache-read note) with no replacement, so
+  the pressed button in the panel is its only range indicator. Unlike
+  the other choices, the selected window is not remembered: every
+  reload starts again at 1 hour.
 
 Token counts are not subscription costs; no dollar amount is ever inferred.
 
