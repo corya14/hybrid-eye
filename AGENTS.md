@@ -15,6 +15,7 @@ handoff. Do not rewrite unrelated guides just to touch every file.
 | Features, prerequisites, startup or project layout | [README.md](README.md) |
 | Widgets, labels, defaults, time windows or calculations | [Dashboard guide](docs/dashboard.md) |
 | Launch commands, ports, refresh options or troubleshooting | [Operations](docs/operations.md) |
+| The OpenCode instruction installer, its managed file or the config it edits | [Install the startup instruction](docs/operations.md#install-the-startup-instruction) and [README.md](README.md) |
 | API fields, data sources, caching, privacy or tests | [Technical reference](docs/technical-reference.md) |
 
 Check related guides for stale examples, removed features and contradictory

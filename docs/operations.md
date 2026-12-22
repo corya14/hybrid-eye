@@ -102,6 +102,51 @@ A detached server can outlive the session. To stop it, find the listener
 `ps -p PID -o command=`, then run `kill -TERM PID` only for the confirmed
 HybridEye process.
 
+## Install the startup instruction
+
+OpenCode v2 reads instruction files listed under `instructions` in the
+global `opencode.json`. `install_opencode.py` (standard library only,
+POSIX) registers one managed instruction file so the primary agent runs
+`ensure.py` once at session start:
+
+```sh
+python3 install_opencode.py                  # install or update
+python3 install_opencode.py --dry-run        # preview; write nothing
+python3 install_opencode.py --remove         # revert
+```
+
+- **Config directory**: `--config-dir DIR`, otherwise
+  `$XDG_CONFIG_HOME/opencode`, otherwise `~/.config/opencode`.
+- **What it manages**: exactly `hybrideye-startup.md` in that directory
+  and one matching entry in `opencode.json`'s `instructions` list.
+  Unrelated keys and entries are preserved; the entry is appended once
+  and never duplicated. Re-running the installer updates the file in
+  place.
+- **Port**: the guidance links the dashboard on the configured port —
+  `--port`, then `HYBRIDEYE_PORT`, then the INI `port`, then the default
+  `8765`, the same precedence as `ensure.py`. Re-run the installer after
+  changing the port.
+- **Launch line**: the generated file runs `python3 -I` on `ensure.py`,
+  home-relative as `"$HOME/…"` when the clone lives under your home
+  directory and quoted-absolute otherwise.
+- **Safety**: `opencode.json` must be strict JSON — JSONC comments and
+  trailing commas are refused, never rewritten. An existing
+  `hybrideye-startup.md` without the managed marker, or a link leaving
+  the config directory, is a collision to resolve by hand. Files replaced
+  or removed are copied into `backups/` first, and every write is atomic
+  (same-directory temporary file plus rename). The original file mode is
+  preserved; new files are owner-only.
+- **Remove**: `--remove` drops the entry and deletes the managed file. An
+  unmanaged file that is listed in `instructions` is left in place and
+  reported. Backups are never deleted automatically.
+
+The instruction is agent guidance, not a login service or a guaranteed
+startup hook: it asks the primary agent to run the helper once per session,
+respect tool approvals, stay silent when the dashboard already runs and
+report a failure without retrying, opening a browser or changing ports. A
+new session picks the instruction up. If the project moves, re-run the
+installer so the embedded path matches.
+
 ## Batch reports (JSON API only)
 
 Attach completed validation runs with repeatable `--batch DIR` flags. Pass

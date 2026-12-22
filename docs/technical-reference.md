@@ -161,8 +161,8 @@ shown, and the API stays inclusive.
 
 ## Configuration
 
-`hybrideye_config.py` resolves the settings shared by `dashboard.py` and
-`ensure.py`, in this order of precedence:
+`hybrideye_config.py` resolves the settings shared by `dashboard.py`,
+`ensure.py` and `install_opencode.py`, in this order of precedence:
 
 1. Command-line flags — `--port`, `--basalt-host`, `--basalt-port` and
    `--idle-seconds` (`ensure.py` accepts only `--port`).
@@ -180,6 +180,13 @@ shown, and the API stays inclusive.
 `config.example.ini` lists the keys; `local_providers` and `astra_model`
 have no CLI flags. The server still binds only to IPv4 loopback. Setup
 steps are in [Operations](operations.md).
+
+`install_opencode.py` reuses the same resolution for the port it embeds in
+the generated startup instruction (see
+[Operations](operations.md#install-the-startup-instruction)). Beyond that,
+the installer touches only the OpenCode config directory: strict JSON
+`opencode.json`, one managed instruction file, backups under `backups/`
+and atomic writes.
 
 ## Collection and accounting
 
@@ -294,7 +301,11 @@ tests. Basalt fetch behavior — validation, the 3-second timeout, the
 64 KiB limit, the shared 0.5-second success/failure cache and the fixed
 503 body — is covered in `tests/test_server.py` against a mocked metrics
 host. Settings precedence, INI validation and startup error cases are
-covered in `tests/test_config.py`. `tests/test_overview.py` optionally
+covered in `tests/test_config.py`. Installer behavior — idempotent install
+and update, `--remove`, JSONC and shape refusals, unmanaged collisions,
+escaping links, backups, port and path resolution — is covered in
+`tests/test_install_opencode.py` against temporary config directories; no
+test touches the live OpenCode config. `tests/test_overview.py` optionally
 drives the Overview page in a locally installed Chrome with synthetic
 fixtures and skips itself when Chrome is absent.
 

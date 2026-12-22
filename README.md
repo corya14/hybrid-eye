@@ -34,6 +34,21 @@ The helper checks the local page without requesting usage data, launches a
 detached server only if HybridEye is absent and leaves any existing
 instance alone. See [Automatic startup](docs/operations.md#automatic-startup).
 
+OpenCode v2 reads instruction files listed under `instructions` in the
+global `opencode.json`. To have the primary agent run the helper once at
+session start, register the managed instruction:
+
+```sh
+python3 install_opencode.py
+```
+
+The installer edits only `hybrideye-startup.md` and its one `instructions`
+entry inside the OpenCode config directory (`--config-dir`,
+`$XDG_CONFIG_HOME/opencode` or `~/.config/opencode`), preserves unrelated
+keys and entries, supports `--dry-run` and `--remove`, backs up files before
+replacing them and embeds the configured dashboard port. See
+[Install the startup instruction](docs/operations.md#install-the-startup-instruction).
+
 ## Optional configuration
 
 HybridEye runs on built-in defaults. To customize it, copy the example
@@ -116,7 +131,7 @@ Token counts are not subscription costs; no dollar amount is ever inferred.
 | Guide | Use it to |
 | --- | --- |
 | [Dashboard guide](docs/dashboard.md) | Interpret the tabs, token counts, cache share, the activity chart and Basalt state |
-| [Operations](docs/operations.md) | Start, configure, attach batch reports, tune polling and troubleshoot |
+| [Operations](docs/operations.md) | Start, configure, register the startup instruction, attach batch reports, tune polling and troubleshoot |
 | [Technical reference](docs/technical-reference.md) | Trace endpoints, data flow, caching, privacy boundaries and tests |
 | [AGENTS.md](AGENTS.md) | Conventions for agents working on this repository |
 
@@ -131,11 +146,13 @@ HybridEye/
 ├── ensure.py            Start the local dashboard only if absent (POSIX)
 ├── hybrideye_config.py  Settings precedence: flags, env, INI, defaults
 ├── index.html           Dashboard layout, styles and browser logic
+├── install_opencode.py  Register the startup instruction in OpenCode's config
 ├── tests/               Offline unittest suite
 │   ├── __init__.py      Package marker so root discovery finds the tests
 │   ├── test_config.py   Settings parsing, precedence and validation tests
 │   ├── test_dashboard.py  Accounting, routing, caching and report tests
 │   ├── test_efforts.py  Effort tracking, merging and persistence tests
+│   ├── test_install_opencode.py  Installer idempotency, safety and removal tests
 │   ├── test_overview.py Overview UI test via local Chrome (skipped when absent)
 │   └── test_server.py   HTTP, meter, active-session and Basalt tests
 └── docs/                Guides and technical reference
