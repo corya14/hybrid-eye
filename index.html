@@ -345,7 +345,7 @@ function renderEngine(d){
   return
  }
  if(!d){
-  $('#rates').innerHTML='<h2>Basalt <span class="tag pending">Unavailable</span></h2><small>Retrying automatically · Check the metrics wrapper and LAN connection.</small>'
+  $('#rates').innerHTML='<h2>Basalt <span class="tag pending">Unavailable</span></h2><small>Retrying automatically · Check the Basalt API host, port and access key.</small>'
   return
  }
  $('#rates').innerHTML=`<h2>Basalt <span class="tag active">${esc(d.state)}</span></h2>

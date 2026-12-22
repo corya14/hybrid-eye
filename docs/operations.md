@@ -19,8 +19,8 @@ it once from `config.example.ini` (see the [README](../README.md)).
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `port` | `8765` | Loopback port for the dashboard |
-| `basalt_host` | *(empty)* | Hostname or IP of the Basalt metrics server; empty disables the fetch |
-| `basalt_port` | `8766` | HTTP port of the Basalt metrics server |
+| `basalt_host` | *(empty)* | Hostname or IP of the Basalt server; empty disables the fetch |
+| `basalt_port` | `1235` | HTTP port of the Basalt server's `/metrics` endpoint |
 | `idle_seconds` | `20` | Quiet gap that completes an effort |
 | `local_providers` | `basalt,lmstudio` | Comma-separated provider IDs mapped to the local route |
 | `astra_model` | `openai/gpt-6.3-astra` | `provider/model` ID mapped to the Astra route |
@@ -30,6 +30,10 @@ it once from `config.example.ini` (see the [README](../README.md)).
 - Environment: `HYBRIDEYE_PORT=8767`, `HYBRIDEYE_IDLE_SECONDS=30` and so on.
   `HYBRIDEYE_CONFIG` is special: it points to an alternative config file
   path instead of setting a key.
+- `HYBRIDEYE_BASALT_API_KEY` is special too: the Basalt fetch reads it
+  directly from the server's environment as an optional bearer token. It
+  has no flag and no INI key — see
+  [Basalt metrics](#basalt-metrics-optional).
 - `dashboard.py` flags: `--port`, `--basalt-host`, `--basalt-port`,
   `--idle-seconds`, plus repeatable `--batch DIR`. Flags override the
   environment and file; `--batch` is CLI-only.
@@ -74,7 +78,7 @@ is experimental and can change independently of the dashboard.
 
 If the port is busy, inspect the listener before starting another server
 (for example `lsof -nP -iTCP:8765 -sTCP:LISTEN`). Keep dashboard instances
-off 8766, the conventional Basalt metrics port.
+off the Basalt metrics port (default 1235).
 
 ## Automatic startup
 
@@ -179,20 +183,31 @@ curl -fsS http://127.0.0.1:8767/hour |
 ## Basalt metrics (optional)
 
 When `basalt_host` is set, the server fetches a read-only `/metrics`
-snapshot over plain HTTP from `basalt_host:basalt_port`. The setting takes
-a hostname or IP only — the request path is always `/metrics` and no full
-URL is accepted. An empty `basalt_host` (the default) disables the fetch:
-the Basalt view shows a **Not configured** hint and metrics polling stops
-until the page is reloaded. To enable it, set a host, restart the server
-and reload the page.
+snapshot over plain HTTP from `basalt_host:basalt_port` — the Basalt
+server's own native metrics endpoint. HybridEye defaults `basalt_port`
+to `1235`; this is HybridEye's default, not an upstream Basalt one, so
+use the port your Basalt server actually listens on. The setting takes
+a hostname or IP only — the request path is always `/metrics`, no full URL
+is accepted, and the fetch sends
+`Accept: application/json`. An empty `basalt_host` (the default) disables
+the fetch: the Basalt view shows a **Not configured** hint and metrics
+polling stops until the page is reloaded. To enable it, set a host,
+restart the server and reload the page.
 
 - Each snapshot is cached for 0.5 seconds, success or failure, with a
-  3-second timeout and a 64 KiB body limit; only whitelisted numeric
-  counters and state strings are read.
-- The metrics wrapper `run_basalt.py` is **not part of this repository**.
-  Run your own wrapper on the machine hosting the inference server, on a
-  trusted LAN. The endpoint is unauthenticated: never expose it publicly
-  and keep the port restricted to trusted hosts.
+  3-second timeout and a 4 MiB body limit; only whitelisted numeric
+  counters and state strings are forwarded.
+- If the endpoint requires an API key, set `HYBRIDEYE_BASALT_API_KEY` in
+  the server's environment: the fetch sends it as a bearer token. The key
+  is environment-only — no flag, no INI key. The fetch is plain HTTP even
+  with a key: never expose the endpoint publicly and keep it on a trusted
+  network or an encrypted tunnel.
+- **Migrating from the metrics wrapper**: port `8766` belonged to the old
+  separate wrapper. If you had `basalt_port = 8766` (or relied on the old
+  default), point `basalt_host` and `basalt_port` at the Basalt server's
+  native metrics port — `1235` is HybridEye's default, not an upstream
+  Basalt default — then restart the server and reload the page. Settings
+  are read only at startup.
 
 ## Resource use
 
@@ -211,7 +226,7 @@ change.
 | --- | --- |
 | Browser cannot connect | Confirm the server process and URL, including the port. Opening `index.html` as a file does not provide the API. |
 | Dashboard reports offline | Run the prerequisite checks above. Check the server's `PATH` and the stats schema. A failed CLI call times out after five seconds. |
-| Basalt tab reports unavailable | Confirm `basalt_host`/`basalt_port` (or the flags), that your metrics wrapper runs on a trusted host, and that it is reachable. Timeouts (3 s), oversized or invalid payloads and connection errors all produce the fixed `unavailable` answer; the tab retries at the next refresh. |
+| Basalt tab reports unavailable | Confirm `basalt_host`/`basalt_port` (or the flags; HybridEye defaults `basalt_port` to 1235 — use the port your Basalt server actually listens on), that the Basalt server's `/metrics` endpoint runs on a trusted host, is reachable and answers with a JSON body, and that `HYBRIDEYE_BASALT_API_KEY` matches when the endpoint requires a key. Timeouts (3 s), oversized or invalid payloads and connection errors all produce the fixed `unavailable` answer; the tab retries at the next refresh. |
 | An effort is missing, split or merged | Sampling is ~5 seconds, so very short tasks can be missed. Resumes within the idle threshold merge into one effort; a longer gap starts a new one. Restarting the server closes open efforts. |
 | `null` in the `batches` array | Confirm the output directory, filename, read permission and that the job finished. |
 | HTTP 403 | Use `127.0.0.1` or `localhost` with the actual port. Do not expose the dashboard through a public proxy. |

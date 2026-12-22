@@ -1,5 +1,6 @@
 """HybridEye: read-only loopback monitor for OpenCode v2."""
 import argparse
+from contextlib import closing
 import functools
 import http.client
 import json
@@ -23,6 +24,7 @@ ASTRA_MODEL = tuple(DEFAULTS["astra_model"].split("/", 1))
 FIELDS = ("input", "output", "reasoning", "read", "write")
 USAGE_FIELDS = tuple(k for k in FIELDS if k != "read")
 POLL_LOCK = threading.Lock()
+BASALT_BODY_LIMIT = 4 * 1024 * 1024
 
 
 def counter(value):
@@ -307,13 +309,16 @@ def basalt_snapshot(data):
             raise ValueError
         return n
 
-    state = data["state"]
+    live = data["live"]
+    state = live["state"]
     if state not in ("generating", "reading", "loading", "idle", "asleep", "unloaded"):
         raise ValueError
-    if not isinstance(data["recent"], list) or len(data["recent"]) > 12:
+    # Basalt supplies a combined, newest-first history for multiple loaded models.
+    rows = data["loaded_requests"] if "loaded_requests" in data else data["requests"]
+    if not isinstance(rows, list):
         raise ValueError
     recent = []
-    for row in data["recent"]:
+    for row in rows[:12]:
         item = dict(time=number(row["time"]), duration_s=number(row["duration_s"]),
                     prompt_tokens=counter(row["prompt_tokens"]), output_tokens=counter(row["output_tokens"]))
         for key in ("slot", "reused", "drafts_offered", "drafts_accepted"):
@@ -323,14 +328,21 @@ def basalt_snapshot(data):
         for key in ("hit_rate", "pcie_share", "ssd_share"):
             item[key] = None if row[key] is None else number(row[key], 1)
         recent.append(item)
-    return dict(state=state, sampled_at=number(data["sampled_at"]), tok_s=number(data["tok_s"]),
-                prefill_tok_s=number(data["prefill_tok_s"]), active=counter(data["active"]),
-                queued=counter(data["queued"]), recent=recent)
+    generation = live["tok_s"]
+    prefill = live.get("prefill_tok_s_mean")
+    return dict(state=state, sampled_at=time.time(),
+                tok_s=0.0 if generation is None else number(generation),
+                prefill_tok_s=0.0 if prefill is None else number(prefill),
+                active=counter(live["slots"]["active"]), queued=counter(live["queued"]),
+                recent=recent)
 
 
 class Basalt:
-    def __init__(self, host, port):
+    def __init__(self, host, port, api_key=""):
         self.host, self.port = host, port
+        self.headers = {"Accept": "application/json"}
+        if api_key:
+            self.headers["Authorization"] = "Bearer " + api_key
         self.lock = threading.Lock()
         self.expires = 0
 
@@ -340,21 +352,19 @@ class Basalt:
         with self.lock:
             if time.monotonic() < self.expires:
                 return self.cached
-            conn = http.client.HTTPConnection(self.host, self.port, timeout=3)
             try:
-                conn.request("GET", "/metrics")
-                response = conn.getresponse()
-                if response.status != 200:
-                    raise ValueError
-                body = response.read(65537)
-                if len(body) > 65536:
+                with closing(http.client.HTTPConnection(self.host, self.port, timeout=3)) as conn:
+                    conn.request("GET", "/metrics", headers=self.headers)
+                    response = conn.getresponse()
+                    if response.status != 200:
+                        raise ValueError
+                    body = response.read(BASALT_BODY_LIMIT + 1)
+                if len(body) > BASALT_BODY_LIMIT:
                     raise ValueError
                 self.cached = 200, basalt_snapshot(json.loads(body))
             except (OSError, http.client.HTTPException, ValueError, TypeError, KeyError,
                     OverflowError, RecursionError):
                 self.cached = 503, dict(state="unavailable", tok_s=None, recent=[])
-            finally:
-                conn.close()
             self.expires = time.monotonic() + 0.5
             return self.cached
 
@@ -399,7 +409,9 @@ if __name__ == "__main__":
     LOCAL_PROVIDERS, ASTRA_MODEL = args.local_providers, args.astra_model
     with ThreadingHTTPServer(("127.0.0.1", args.port), Handler) as server:
         server.paths = tuple(args.batch)
-        server.basalt = Basalt(args.basalt_host, args.basalt_port)
+        # Keep the optional metrics credential out of child CLI environments.
+        server.basalt = Basalt(args.basalt_host, args.basalt_port,
+                               os.environ.pop("HYBRIDEYE_BASALT_API_KEY", ""))
         path = Path.home() / ".local/state/HybridEye" / f"efforts-{server.server_port}.json"
         history = Efforts(path, args.idle_seconds)
         server.activity = None, dict(available=False, idleSeconds=history.idle, items=history.items.copy())

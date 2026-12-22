@@ -68,7 +68,7 @@ Check narrow layouts and avoid replaying entry animations on every poll.
 Use `python3 -I ensure.py` when a dashboard launch is appropriate. It leaves
 an existing instance alone. HTML edits need a page reload; Python server
 edits need a fresh process. For isolated testing, use an available alternate
-port with `python3 dashboard.py --port 8767` (8766 is the default Basalt
+port with `python3 dashboard.py --port 8767` (1235 is the default Basalt
 metrics port) and stop only your test process.
 Do not change global OpenCode settings or restart the user's dashboard just
 to test a patch.

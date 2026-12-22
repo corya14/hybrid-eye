@@ -8,7 +8,7 @@ DEFAULTS = {
     "port": "8765",
     "idle_seconds": "20",
     "basalt_host": "",
-    "basalt_port": "8766",
+    "basalt_port": "1235",
     "local_providers": "basalt,lmstudio",
     "astra_model": "openai/gpt-6.3-astra",
 }

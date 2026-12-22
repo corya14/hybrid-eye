@@ -55,31 +55,41 @@ and model prompt caching.
 ### Basalt metrics fetch
 
 `/basalt` is served from a separate, on-demand fetch of the Basalt
-server's read-only metrics endpoint. `dashboard.py` opens an
+server's own read-only `/metrics` endpoint. `dashboard.py` opens an
 `http.client.HTTPConnection` to the configured host and requests the fixed
-path `/metrics`; there is no configurable path. `basalt_host` defaults to
+path `/metrics` with `Accept: application/json`, adding
+`Authorization: Bearer <key>` when `HYBRIDEYE_BASALT_API_KEY` is set in
+the environment; there is no configurable path. `basalt_host` defaults to
 empty, which disables the fetch: `Basalt.read()` answers `200
 {"state":"disabled"}` immediately, without opening a connection or using
 the cache, and the browser stops polling Basalt until the page reloads.
 Configure the host with `--basalt-host`, `HYBRIDEYE_BASALT_HOST` or
 `basalt_host` in the config file — a hostname or IP, not a URL — and
-`basalt_port` (default 8766) selects the port. See [Configuration](#configuration)
-and [Operations](operations.md).
+`basalt_port` (default 1235, the native Basalt metrics port) selects the
+port. See [Configuration](#configuration) and [Operations](operations.md).
 
-- The read uses a 3-second socket timeout and a 64 KiB body limit.
+- The read uses a 3-second socket timeout and a 4 MiB body limit.
 - Each result — success or failure — is cached for 0.5 seconds and shared
   across concurrent pollers, so polling faster than that returns the same
   body.
-- The payload is validated field by field: only the known numeric counters
-  and known state strings pass. Connection errors, timeouts, an oversized
-  body, a non-200 answer, a malformed shape or an unknown state are all
-  treated as unavailable.
-- A successful answer forwards the whitelisted fields only: `sampled_at`,
-  `state`, `tok_s`, `prefill_tok_s`, `active`, `queued` and up to 12
-  `recent[]` entries (`time`, `slot`, `prompt_tokens`, `reused`,
+- The native payload is mapped field by field: `live.state` → `state`,
+  `live.tok_s` → `tok_s`, `live.prefill_tok_s_mean` → `prefill_tok_s`,
+  `live.slots.active` → `active` and `live.queued` → `queued`, with a
+  null rate recorded as zero. `sampled_at` is stamped with the local
+  fetch time instead of being read from the payload. The finished-request
+  list holds up to the first 12 entries of `loaded_requests` when
+  present, otherwise of `requests`.
+- Only the known numeric counters and known state strings pass. Connection
+  errors, timeouts, an oversized body, a non-200 answer, a malformed shape
+  or an unknown state are all treated as unavailable.
+- A successful answer forwards the same whitelisted fields only:
+  `sampled_at`, `state`, `tok_s`, `prefill_tok_s`, `active`, `queued` and
+  up to 12 `recent[]` entries (`time`, `slot`, `prompt_tokens`, `reused`,
   `output_tokens`, `decode_tok_s`, `duration_s`, `ttft_s`,
   `drafts_offered`, `drafts_accepted`, `draft_len`, `hit_rate`,
-  `pcie_share`, `ssd_share`).
+  `pcie_share`, `ssd_share`). The native payload can carry sensitive
+  request data; it is never exposed — nothing beyond these fields is
+  forwarded.
 - The endpoint is independent of the usage snapshots: it neither reads nor
   modifies period responses, and no Basalt data appears in `/hour`, `/day`
   or `/week`.
@@ -87,7 +97,7 @@ and [Operations](operations.md).
 ### Snapshot fields
 
 Period responses include OpenCode usage, session data and optional batch summaries. Basalt
-wrapper metrics never appear in them; they come only from `/basalt`.
+server metrics never appear in them; they come only from `/basalt`.
 
 | Field | Meaning |
 | --- | --- |
@@ -174,12 +184,15 @@ shown, and the API stays inclusive.
    section are startup errors; a missing default file is fine, but a
    missing `HYBRIDEYE_CONFIG` file is an error.
 4. Built-in defaults: `port = 8765`, `idle_seconds = 20`,
-   `basalt_host =` (Basalt disabled), `basalt_port = 8766`,
+   `basalt_host =` (Basalt disabled), `basalt_port = 1235`,
    `local_providers = basalt,lmstudio`, `astra_model = openai/gpt-6.3-astra`.
 
 `config.example.ini` lists the keys; `local_providers` and `astra_model`
-have no CLI flags. The server still binds only to IPv4 loopback. Setup
-steps are in [Operations](operations.md).
+have no CLI flags. One variable bypasses the resolver:
+`HYBRIDEYE_BASALT_API_KEY`, read directly from the server's environment by
+the Basalt fetch as an optional bearer token, with no CLI flag and no INI
+key. The server still binds only to IPv4 loopback. Setup steps are in
+[Operations](operations.md).
 
 `install_opencode.py` reuses the same resolution for the port it embeds in
 the generated startup instruction (see
@@ -269,10 +282,13 @@ There is no dashboard login. Other local processes can request the metrics.
 The host allowlist, loopback bind, same-origin requests and framing
 restriction are not a substitute for user authentication on a shared host.
 Do not publish the port. When Basalt is configured, the only outbound
-request the server makes is the metrics fetch: it reads whitelisted
-numeric counters and state strings from the Basalt machine and never sends
-or receives prompts, replies or logs. With the default empty host, the
-server sends no requests to Basalt. The browser stores its display
+request the server makes is the metrics fetch. The raw response may
+include sensitive details, but only whitelisted numeric counters and
+state strings are kept: the sanitized result is what gets cached and
+sent to the browser, never prompts, replies or logs. An optional
+bearer key may ride in `HYBRIDEYE_BASALT_API_KEY` over plain HTTP, so
+keep the endpoint on a trusted network or tunnel. With the default empty
+host, the server sends no requests to Basalt. The browser stores its display
 preferences in local storage per origin — the refresh interval under
 `hybrideye.refresh`, the dark/light mode under `hybrideye.mode` (`dark`
 or `light`) and the route color palette under `hybrideye.palette` —
@@ -297,11 +313,12 @@ python3 -B -m unittest discover -v
 
 The tests use synthetic inputs, mocks, temporary reports and an ephemeral
 loopback port. HTTP 403, 404 and 503 log entries are expected in negative
-tests. Basalt fetch behavior — validation, the 3-second timeout, the
-64 KiB limit, the shared 0.5-second success/failure cache and the fixed
-503 body — is covered in `tests/test_server.py` against a mocked metrics
-host. Settings precedence, INI validation and startup error cases are
-covered in `tests/test_config.py`. Installer behavior — idempotent install
+tests. Basalt fetch behavior — the field mapping, validation, the
+3-second timeout, the 4 MiB limit, the shared 0.5-second success/failure
+cache and the fixed 503 body — is covered in `tests/test_server.py`
+against a mocked metrics host. Settings precedence, INI validation and
+startup error cases are covered in `tests/test_config.py`. Installer
+behavior — idempotent install
 and update, `--remove`, JSONC and shape refusals, unmanaged collisions,
 escaping links, backups, port and path resolution — is covered in
 `tests/test_install_opencode.py` against temporary config directories; no
@@ -358,8 +375,8 @@ The optional browser test uses synthetic data. For a manual smoke test with live
    counters they never recorded.
 6. Open the **Basalt** tab. The time range buttons and the range text
    hide and the browser stops requesting usage periods. The header
-   shows the sampled local time, state, generation and prefill rates
-   and the queue counts; finished rows
+   shows the fetch time in the local time zone, state, generation and
+   prefill rates and the queue counts; finished rows
    show new prompt tokens (`prompt_tokens - reused`) with reuse in its own
    column and no raw prompt total. With no metrics host configured the tab
    shows the **Not configured** hint, stops polling, and usage views keep

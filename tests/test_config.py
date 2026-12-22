@@ -32,6 +32,7 @@ class Configuration(unittest.TestCase):
         defaults = self.parse()
         self.assertEqual(self.parse(helper=True).port, defaults.port)
         self.assertEqual(defaults.port, 8765)
+        self.assertEqual(defaults.basalt_port, 1235)
         self.assertFalse(defaults.basalt_host)
         with patch("dashboard.http.client.HTTPConnection") as conn:
             self.assertEqual(dashboard.Basalt(defaults.basalt_host, defaults.basalt_port).read(),

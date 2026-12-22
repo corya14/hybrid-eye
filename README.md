@@ -63,7 +63,8 @@ mkdir -p ~/.config/HybridEye
 Settings resolve in order: command-line flags, then `HYBRIDEYE_*`
 environment variables, then the optional INI file, then defaults. The
 server reads them at startup, so restart it after any change. For example,
-with a Basalt metrics wrapper running on the same machine:
+with a Basalt server exposing its `/metrics` endpoint on the same machine
+(default port 1235):
 
 ```sh
 HYBRIDEYE_BASALT_HOST=127.0.0.1 python3 dashboard.py
@@ -99,9 +100,11 @@ and never copy another machine's config or history over your own.
   mode survives polling and view or range changes and resets to By type
   on reload.
 - **Basalt (optional)** — the inference server's own state, rates, queued
-  requests and recent finished requests, fetched from a configured host;
-  an empty `basalt_host` disables it. The metrics wrapper `run_basalt.py`
-  is **not bundled** — run your own on a trusted LAN.
+  requests and recent finished requests, fetched from the server's native
+  read-only `/metrics` endpoint on a configured host (port `1235` by
+  default); an empty `basalt_host` disables it. The fetch is plain HTTP:
+  keep it on a trusted network or tunnel, optionally authenticated with a
+  bearer key from the `HYBRIDEYE_BASALT_API_KEY` environment variable.
 - **Batch reports (optional)** — validation summaries from attached output
   directories, exposed through the JSON API only via repeatable
   `--batch DIR`.

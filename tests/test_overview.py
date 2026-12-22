@@ -168,6 +168,18 @@ try {
  check($('.agents').textContent.includes('No active'),'empty')
  for(const tab of ['efforts','basalt','breakdown','overview']){
   setView(tab)
+  if(tab==='basalt'){
+   renderEngine(null)
+   check($('#rates').textContent.includes('Basalt API')&&$('#requests').hidden,'Basalt unavailable')
+   const snapshot={state:'idle',active:0,queued:0,tok_s:0,prefill_tok_s:0,sampled_at:1,recent:[]}
+   renderEngine(snapshot)
+   check($('#recent').textContent.includes('No finished requests'),'Basalt empty')
+   renderEngine({...snapshot,state:'generating',active:1,tok_s:100,
+                 recent:[{time:1,slot:0,prompt_tokens:60,reused:10,output_tokens:8}]})
+   check($('#rates').textContent.includes('generating')&&$('#recent tbody td:nth-child(3)').textContent==='50','Basalt active')
+   renderEngine({state:'disabled'})
+   check($('#rates').textContent.includes('Not configured')&&$('#requests').hidden,'Basalt disabled')
+  }
   const hidden=tab==='efforts'||tab==='basalt'
   check(Boolean($('.toolbar').offsetHeight)===(tab!=='overview'),'title row '+tab)
   check($('#range').hidden===hidden&&$('#current-range').hidden===hidden,'range scope '+tab)

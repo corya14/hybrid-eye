@@ -214,20 +214,23 @@ Basalt is **unconfigured by default**. While no metrics host is set,
 `GET /basalt` answers `200 {"state":"disabled"}` without any network
 request: the tab and the Overview summary show a **Not configured** hint
 with setup instructions, the browser stops Basalt polling until you
-reload the page, and usage polling is unaffected. Setup steps are in
-[Operations](operations.md).
+reload the page, and usage polling is unaffected. Setup and port-migration
+steps are in [Operations](operations.md).
 
-- The header shows the sample time in your local time zone, the server
+- The header shows the fetch time in your local time zone, the server
   state (`generating`, `reading`, `loading`, `idle`, `asleep`, `unloaded`,
   `unavailable`, or **Not configured** while disabled), the generation and
   prefill rates in tokens/s, and the active and queued request counts. The
   generation rate covers the last 2-second aggregate window; the prefill
-  rate counts only newly read prompt tokens.
-- Below it, up to 12 finished requests, newest first, with start time,
-  slot, new prompt tokens, reused prompt tokens, output tokens, decode
-  rate, duration, time to first token, draft tokens offered and accepted,
-  mean draft length, expert-cache hit rate and the PCIe and SSD shares of
-  routed expert reads. The duration shown excludes queue wait.
+  rate counts only newly read prompt tokens. A rate reported as null reads
+  as zero.
+- Below it, up to 12 finished requests — the server's first 12
+  `loaded_requests` when it reports them, otherwise its `requests` — newest
+  first, with start time, slot, new prompt tokens, reused prompt tokens,
+  output tokens, decode rate, duration, time to first token, draft tokens
+  offered and accepted, mean draft length, expert-cache hit rate and the
+  PCIe and SSD shares of routed expert reads. The duration shown excludes
+  queue wait.
 - **New input** is `prompt_tokens − reused`. Null values appear as **—**.
   If `reused` is null, **New input** also shows **—**. Reused tokens
   appear separately; the raw prompt total is never shown.
@@ -277,10 +280,13 @@ message history, checkpoint, raw batch file or credentials are needed. Only
 allowlisted counts and labels reach the browser. The expanded per-route and
 per-counter details reuse those same samples and requests; no additional
 calls are made. The Basalt tab separately
-fetches the Basalt server's read-only metrics endpoint on the configured
-host — unconfigured by default, so no request is made until you set one;
-only numeric counters and state strings are read, never prompts, replies
-or logs. Effort history is the one thing the server keeps on disk:
+fetches the Basalt server's own read-only `/metrics` endpoint on the
+configured host (port 1235 by default) — unconfigured by default, so no
+request is made until you set one. The native payload can be sensitive,
+but only whitelisted numeric counters and state strings are forwarded,
+never prompts, replies or logs; an optional bearer key set in
+`HYBRIDEYE_BASALT_API_KEY` may ride along over plain HTTP.
+Effort history is the one thing the server keeps on disk:
 owner-only aggregates without IDs, titles or prompts. Keep the
 unauthenticated loopback server private; do not proxy it to a network.
 

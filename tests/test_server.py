@@ -16,6 +16,13 @@ def metrics():
                 active=3, queued=1, recent=[row])
 
 
+def native(**live):
+    return dict(live={"state": "generating", "tok_s": 412.6, "prefill_tok_s_mean": None,
+                      "slots": {"active": 3}, "queued": 1, "queue": [{"prompt": "private"}], **live},
+                requests=[dict(metrics()["recent"][0], id="private", path="private")],
+                engine={"model": "private"}, sampled_at=1)
+
+
 class Server(unittest.TestCase):
     def setUp(self):
         self.server = app.ThreadingHTTPServer(("127.0.0.1", 0), app.Handler)
@@ -40,7 +47,7 @@ class Server(unittest.TestCase):
             api.assert_not_called()
 
     def test_basalt_route(self):
-        self.server.basalt = app.Basalt("metrics.test", 8766)
+        self.server.basalt = app.Basalt("metrics.test", 1235)
         # Stub the collector, not the dashboard HTTP client.
         with patch.object(self.server.basalt, "read", return_value=(200, metrics())) as read:
             self.assertEqual(self.get("/basalt", Host="example.com"), 403)
@@ -95,31 +102,59 @@ class Server(unittest.TestCase):
 
 
 class BasaltTests(unittest.TestCase):
+    def setUp(self):
+        clock = patch("dashboard.time.time", return_value=120.5)
+        clock.start()
+        self.addCleanup(clock.stop)
+
     def test_allowlist_and_healthy_states(self):
-        data = metrics()
-        data["prompt"] = "private"
-        data["recent"][0]["reply"] = "private"
+        data = native()
+        del data["live"]["prefill_tok_s_mean"]
         self.assertEqual(app.basalt_snapshot(data), metrics())
         nullable = metrics()
         for key in ("slot", "reused", "decode_tok_s", "ttft_s", "drafts_offered",
                     "drafts_accepted", "draft_len", "hit_rate", "pcie_share", "ssd_share"):
             nullable["recent"][0][key] = None
-        self.assertEqual(app.basalt_snapshot(nullable), nullable)
+        data["requests"] = nullable["recent"]
+        self.assertEqual(app.basalt_snapshot(data), nullable)
         for state in ("reading", "loading", "idle", "asleep", "unloaded"):
-            sample = dict(metrics(), state=state, recent=[], tok_s=0)
-            self.assertEqual(app.basalt_snapshot(sample), sample)
+            rate = 900 if state == "reading" else None
+            data = native(state=state, tok_s=None, prefill_tok_s_mean=rate)
+            data["requests"] = []
+            sample = dict(metrics(), state=state, recent=[], tok_s=0, prefill_tok_s=rate or 0)
+            self.assertEqual(app.basalt_snapshot(data), sample)
+
+    def test_combined_history(self):
+        data = native()
+        data["loaded_requests"] = [dict(data["requests"][0], time=i, model="private")
+                                   for i in range(20, 0, -1)]
+        result = app.basalt_snapshot(data)
+        self.assertEqual([r["time"] for r in result["recent"]], list(range(20, 8, -1)))
+        self.assertNotIn("private", json.dumps(result))
+
+    @patch("dashboard.http.client.HTTPConnection")
+    def test_authenticated_large_native_response(self, connection):
+        response = connection.return_value.getresponse.return_value
+        response.status = 200
+        response.read.return_value = json.dumps(dict(native(), history="x" * 90000)).encode()
+        collector = app.Basalt("metrics.test", 1235, "test-key")
+        self.assertEqual(collector.read(), (200, metrics()))
+        connection.return_value.request.assert_called_once_with(
+            "GET", "/metrics", headers={"Accept": "application/json", "Authorization": "Bearer test-key"})
+        response.read.assert_called_once_with(app.BASALT_BODY_LIMIT + 1)
 
     @patch("dashboard.http.client.HTTPConnection")
     def test_cache_and_recovery(self, connection):
-        collector = app.Basalt("metrics.test", 8766)
+        collector = app.Basalt("metrics.test", 1235)
         response = connection.return_value.getresponse.return_value
         response.status = 503
         with patch("dashboard.time.monotonic", return_value=10) as clock:
             self.assertEqual(collector.read(), (503, dict(state="unavailable", tok_s=None, recent=[])))
-            connection.assert_called_once_with("metrics.test", 8766, timeout=3)
-            connection.return_value.request.assert_called_once_with("GET", "/metrics")
+            connection.assert_called_once_with("metrics.test", 1235, timeout=3)
+            connection.return_value.request.assert_called_once_with(
+                "GET", "/metrics", headers={"Accept": "application/json"})
             response.status = 200
-            response.read.return_value = json.dumps(metrics()).encode()
+            response.read.return_value = json.dumps(native()).encode()
             self.assertEqual(collector.read()[0], 503)
             clock.return_value += 0.5
             self.assertEqual(collector.read(), (200, metrics()))
@@ -130,14 +165,22 @@ class BasaltTests(unittest.TestCase):
     def test_invalid_or_unreachable_metrics(self, connection):
         response = connection.return_value.getresponse.return_value
         response.status = 200
-        for body in (b"not JSON", b" " * 65537, b"{}", b"null",
-                     json.dumps(dict(metrics(), state="secret")),
-                     json.dumps(dict(metrics(), active=True)),
-                     json.dumps(dict(metrics(), tok_s=float("nan"))),
-                     json.dumps(dict(metrics(), recent=metrics()["recent"] * 13)),
-                     json.dumps(dict(metrics(), recent=[dict(metrics()["recent"][0], hit_rate=2)]))):
+        for field in ("slots", "queued", "tok_s"):
+            data = native()
+            del data["live"][field]
+            response.read.return_value = json.dumps(data).encode()
+            self.assertEqual(app.Basalt("metrics.test", 1235).read()[0], 503)
+        for body in (b"not JSON", b" " * (app.BASALT_BODY_LIMIT + 1), b"{}", b"null",
+                     json.dumps(metrics()), json.dumps(native(state="secret")),
+                     json.dumps(dict(native(), loaded_requests=None)), json.dumps(dict(native(), requests=[42])),
+                     json.dumps(native(slots={"active": True})), json.dumps(native(tok_s=False)),
+                     json.dumps(native(tok_s=float("nan"))), json.dumps(dict(native(), requests={})),
+                     json.dumps(dict(native(), requests=[dict(metrics()["recent"][0], hit_rate=2)]))):
             response.read.return_value = body
-            self.assertEqual(app.Basalt("metrics.test", 8766).read()[0], 503)
+            self.assertEqual(app.Basalt("metrics.test", 1235).read()[0], 503)
         response.read.side_effect = TimeoutError("private")
-        self.assertEqual(app.Basalt("metrics.test", 8766).read(),
+        self.assertEqual(app.Basalt("metrics.test", 1235).read(),
+                         (503, dict(state="unavailable", tok_s=None, recent=[])))
+        connection.side_effect = http.client.InvalidURL("private")
+        self.assertEqual(app.Basalt("metrics.test", 1235).read(),
                          (503, dict(state="unavailable", tok_s=None, recent=[])))
